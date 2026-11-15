@@ -473,12 +473,12 @@ test("mix and match: say-it and listen questions both appear, and never two tap 
   assert.ok(kinds.listen > 60, "listening is common enough: " + JSON.stringify(kinds));
 });
 
-test("in the letter stages the game says the letter's name spelled out and asks 'Which letter is this?'", () => {
+test("in the letter stages the game says the letter's name spelled out and the question is only written", () => {
   const rng = seeded(44), s = E.createState({ level: 1, difficulty: 1 });
   let seen = 0;
   for (let i = 0; i < 200 && seen < 5; i++) {
     const it = E.nextQuestion(s, rng);
-    if (it.listen) { seen++; assert.equal(it.prompt, "Which letter is this?"); assert.equal(it.ask, it.heard + ". Which letter is this?"); }
+    if (it.listen) { seen++; assert.equal(it.prompt, "Which letter is this?"); assert.equal(it.ask, it.heard); }
     s.streak = 0; E.applyVerdict(s, "correct", rng);
   }
   assert.ok(seen >= 5);

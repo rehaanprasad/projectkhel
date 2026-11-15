@@ -42,7 +42,7 @@
    * after a miss, so "ay" is used instead of "A" (which can be read as the word "a").
    */
   const LETTER_NAMES = {
-    a: "ay", b: "bee", c: "see", d: "dee", e: "ee", f: "eff", g: "jee",
+    a: "ay", b: "bee", c: "see", d: "dee", e: "E", f: "eff", g: "jee",
     h: "aitch", i: "eye", j: "jay", k: "kay", l: "el", m: "em", n: "en",
     o: "oh", p: "pee", q: "cue", r: "ar", s: "ess", t: "tee", u: "you",
     v: "vee", w: "double you", x: "ex", y: "why", z: "zed",
@@ -135,8 +135,8 @@
    * To add a level, add an entry here: the engine and the screens need no other change.
    */
   // How a difficulty asks "listen and tap" questions: what to tell the child, and which choices sound alike.
-  // "ask" is what the game says out loud. For letter names it says the name spelled so speech reads it right ("ess", not "S").
-  const LISTEN_NAME = { prompt: "Which letter is this?", ask: (it) => it.heard + ". Which letter is this?", group: letterGroup(NAME_GROUPS) };
+  // "ask" is what the game says out loud: just the letter name, spelled so speech reads it right ("ess", not "S"). The question is written, not spoken.
+  const LISTEN_NAME = { prompt: "Which letter is this?", group: letterGroup(NAME_GROUPS) };
   const LISTEN_SOUND = { prompt: "Which letter says this sound?", group: letterGroup(SOUND_GROUPS) };
   const LISTEN_VOWEL = { prompt: "Which vowel says this sound?", group: mapGroup(VOWEL_GROUPS) };
   const LISTEN_WORD = { prompt: "Tap the word you hear!", group: WORD_GROUP };
