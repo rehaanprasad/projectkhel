@@ -1,9 +1,8 @@
 /*
  * Project Khel: tiny server.
  *
- * It exists only because accounts, progress and the teacher's tick/cross have to
- * reach other devices. Accounts and progress live in SQLite; the short-lived
- * "waiting at a checkpoint" state and verdicts live in memory.
+ * Children's accounts and progress, and the voice clips the teacher records, live in SQLite
+ * so they are the same on every device.
  *
  *   npm install && npm start        (PORT and ADMIN_PASSWORD are optional env vars)
  */
@@ -14,6 +13,7 @@ const os = require("os");
 const crypto = require("crypto");
 const express = require("express");
 const Database = require("better-sqlite3");
+const { VOICES } = require("./public/engine.js");
 
 // ------------------------------------------------------------------ settings
 
@@ -22,6 +22,8 @@ const ID_LENGTH = 4;
 const MAX_LOGIN_FAILURES = 5;
 const LOCKOUT_MS = 60 * 1000;
 const SESSION_DAYS = 30;
+const MAX_CLIP = "1mb"; // about 10 seconds of the 16-bit WAV the recorder makes
+const CLIP_IDS = new Set(VOICES.flatMap((g) => g.clips.map((c) => c.voice)));
 
 function createApp(options = {}) {
   const dbPath = options.dbPath || process.env.DB_PATH || path.join(__dirname, "khel.db");
@@ -47,6 +49,11 @@ function createApp(options = {}) {
       account    INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
       created_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS voices (
+      id         TEXT PRIMARY KEY,
+      wav        BLOB NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
   `);
   // Databases made before avatars existed get the column added; their children keep the boy.
   if (!db.prepare("PRAGMA table_info(accounts)").all().some((c) => c.name === "avatar"))
@@ -65,6 +72,9 @@ function createApp(options = {}) {
     ),
     deleteSession: db.prepare("DELETE FROM sessions WHERE token_hash = ?"),
     purgeSessions: db.prepare("DELETE FROM sessions WHERE created_at <= ?"),
+    voiceList: db.prepare("SELECT id, updated_at FROM voices"),
+    voice: db.prepare("SELECT wav FROM voices WHERE id = ?"),
+    saveVoice: db.prepare("INSERT OR REPLACE INTO voices (id, wav, updated_at) VALUES (?, ?, ?)"),
   };
 
   // ------------------------------------------------------------------- helpers
@@ -139,15 +149,6 @@ function createApp(options = {}) {
     return a && a.lockedUntil > Date.now() ? Math.ceil((a.lockedUntil - Date.now()) / 1000) : 0;
   }
 
-  // ----------------------------------------------------- checkpoint (in memory)
-  //
-  // One record per child (keyed by account ID code) while they are at a book:
-  //   { cpId, item, attempt, verdict: null | "correct" | "incorrect", since }
-  // The child makes up cpId, so re-sending the same checkpoint is harmless, and a
-  // verdict stays on the record until the child acknowledges it. That way a dropped
-  // response can never lose a verdict.
-  const checkpoints = new Map();
-
   // --------------------------------------------------------------------- routes
 
   const app = express();
@@ -180,7 +181,7 @@ function createApp(options = {}) {
     next();
   }
 
-  // The username is what children and teachers see and type. account_id stays internal (it keys checkpoints).
+  // The username is what children and teachers see and type. account_id is an internal leftover (the column is NOT NULL in existing databases).
   const accountView = (row) => ({
     username: row.username,
     avatar: row.avatar === "girl" ? "girl" : "boy",
@@ -251,12 +252,7 @@ function createApp(options = {}) {
   });
 
   app.get("/api/me", requireChild, (req, res) => {
-    const cp = checkpoints.get(req.account.account_id);
-    res.json({
-      ...accountView(req.account),
-      // If the child was waiting at a book when the page closed, this lets them resume there.
-      checkpoint: cp ? { cpId: cp.cpId, item: cp.item, attempt: cp.attempt, verdict: cp.verdict } : null,
-    });
+    res.json(accountView(req.account));
   });
 
   // ---- progress
@@ -286,87 +282,37 @@ function createApp(options = {}) {
     res.json({ ok: true });
   });
 
-  // ---- child at a checkpoint
-
-  function cleanAttempt(a) {
-    if (!a || typeof a !== "object") return null;
-    const int = (n, lo, hi) => (Number.isInteger(n) && n >= lo && n <= hi ? n : null);
-    const streak = int(a.streak, 0, 99);
-    const wrongInARow = int(a.wrongInARow, 0, 99);
-    if (streak === null || wrongInARow === null) return null;
-    const missed = (Array.isArray(a.missed) ? a.missed : [])
-      .filter((m) => m && typeof m.key === "string" && m.key.length <= 16 && Number.isInteger(m.wait))
-      .slice(0, 30)
-      .map((m) => ({ key: m.key, wait: Math.max(0, Math.min(10, m.wait)) }));
-    const lastKey = typeof a.lastKey === "string" && a.lastKey.length <= 16 ? a.lastKey : null;
-    return { streak, wrongInARow, missed, lastKey };
-  }
-
-  app.post("/api/checkpoint", requireChild, (req, res) => {
-    const { cpId, item, attempt } = req.body || {};
-    if (typeof cpId !== "string" || !/^[A-Za-z0-9]{6,40}$/.test(cpId))
-      return res.status(400).json({ error: "Bad checkpoint." });
-    if (typeof item !== "string" || item.length === 0 || item.length > 16)
-      return res.status(400).json({ error: "Bad item." });
-    // Optional note for the teacher about what to listen for, e.g. says "buh" as in ball.
-    const hint = typeof req.body.hint === "string" ? req.body.hint.slice(0, 80) : "";
-    const label = typeof req.body.label === "string" ? req.body.label.slice(0, 16) : ""; // what the teacher sees (the plain letter or word)
-    const id = req.account.account_id;
-    const existing = checkpoints.get(id);
-    if (!existing || existing.cpId !== cpId) {
-      checkpoints.set(id, { cpId, item, label, hint, attempt: cleanAttempt(attempt), verdict: null, since: Date.now() });
-    }
-    res.json({ ok: true, verdict: checkpoints.get(id).verdict });
-  });
-
-  // Poll every second. Does not clear the verdict: the child confirms with /ack.
-  app.get("/api/checkpoint/status", requireChild, (req, res) => {
-    const cp = checkpoints.get(req.account.account_id);
-    res.json(cp ? { cpId: cp.cpId, verdict: cp.verdict } : { cpId: null, verdict: null });
-  });
-
-  // The child has received and applied the verdict: now it is consumed (cleared).
-  app.post("/api/checkpoint/ack", requireChild, (req, res) => {
-    const cp = checkpoints.get(req.account.account_id);
-    if (cp && cp.cpId === (req.body || {}).cpId) checkpoints.delete(req.account.account_id);
-    res.json({ ok: true });
-  });
-
   // ---- teacher
 
   app.post("/api/admin/check", requireTeacher, (req, res) => res.json({ ok: true }));
 
-  // Teachers add children by username (unique, case-insensitive). Results are keyed by the lower-case name.
-  app.get("/api/children", requireTeacher, (req, res) => {
-    const names = String(req.query.names || "")
-      .split(",")
-      .map((s) => s.trim().toLowerCase())
-      .filter((s) => /^[a-z0-9]{3,16}$/.test(s))
-      .slice(0, 300);
-    const out = {};
-    for (const name of names) {
-      const row = q.byUsername.get(name);
-      const cp = row ? checkpoints.get(row.account_id) : null;
-      const waiting = !!cp && cp.verdict === null;
-      out[name] = { exists: !!row, username: row ? row.username : null, avatar: row ? row.avatar : null, waiting, item: waiting ? cp.label || cp.item : null, hint: waiting ? cp.hint : "" };
-    }
-    res.json({ children: out });
+  // ---- voice clips: the teacher records them, every child hears them
+
+  // { "name-a": 1718000000000, ... }: which clips exist, and when each was saved (used as ?v= so phones can cache them).
+  app.get("/api/voices", (req, res) => {
+    res.json({ voices: Object.fromEntries(q.voiceList.all().map((r) => [r.id, r.updated_at])) });
   });
 
-  app.post("/api/verdict", requireTeacher, (req, res) => {
-    const username = String((req.body || {}).username || "");
-    const verdict = (req.body || {}).verdict;
-    if (verdict !== "correct" && verdict !== "incorrect") return res.status(400).json({ error: "Bad verdict." });
-    const row = /^[A-Za-z0-9]{3,16}$/.test(username) ? q.byUsername.get(username) : null;
-    if (!row) return res.status(404).json({ error: "No child with that name." });
-    const cp = checkpoints.get(row.account_id);
-    if (!cp || cp.verdict !== null) return res.status(409).json({ error: "That child is not waiting." });
-    cp.verdict = verdict;
-    res.json({ ok: true });
+  app.get("/api/voices/:id", (req, res) => {
+    const row = q.voice.get(req.params.id);
+    if (!row) return res.status(404).json({ error: "No recording." });
+    res.set({ "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" });
+    res.type("audio/wav").send(row.wav);
+  });
+
+  app.put("/api/voices/:id", requireTeacher, express.raw({ type: "audio/wav", limit: MAX_CLIP }), (req, res) => {
+    if (!CLIP_IDS.has(req.params.id)) return res.status(404).json({ error: "Unknown letter or word." });
+    const b = req.body;
+    if (!Buffer.isBuffer(b) || b.length <= 44 || b.toString("latin1", 0, 4) !== "RIFF" || b.toString("latin1", 8, 12) !== "WAVE")
+      return res.status(400).json({ error: "That is not a recording." });
+    const now = Date.now();
+    q.saveVoice.run(req.params.id, b, now);
+    res.json({ ok: true, version: now });
   });
 
   // ---- static front end
 
+  app.use("/vendor", express.static(path.dirname(require.resolve("three")), { maxAge: "7d" })); // three.js, the 3D renderer
   app.use(
     express.static(path.join(__dirname, "public"), {
       setHeaders(res) {
@@ -380,11 +326,12 @@ function createApp(options = {}) {
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
     if (err && err.type === "entity.parse.failed") return res.status(400).json({ error: "Bad request." });
+    if (err && err.type === "entity.too.large") return res.status(413).json({ error: "That recording is too long." });
     console.error(err);
     res.status(500).json({ error: "Something went wrong. Please try again." });
   });
 
-  return { app, db, checkpoints };
+  return { app, db };
 }
 
 // ------------------------------------------------------------------ start up

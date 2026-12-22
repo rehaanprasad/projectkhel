@@ -10,13 +10,11 @@
  *
  * Flow the renderer follows:
  *   state = createState(savedProgress)
- *   item  = nextQuestion(state)               // show the book with item.display
- *   ...teacher taps tick or cross...
+ *   item  = nextQuestion(state)               // play item.voice (or say item.heard), show item.choices
+ *   ...the child taps a choice...
  *   res   = applyVerdict(state, "correct" | "incorrect")
  *   for (ev of res.events) animate(ev)        // see the event list on applyVerdict
  *   save  = toProgress(state)                 // POST /api/progress
- *   if (state.status === "levelComplete") showCelebration()
- *   else item = nextQuestion(state)
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -28,18 +26,15 @@
 
   /** The numbers from the spec, in one place so they are easy to tune. */
   const RULES = {
-    STREAK_GOAL: 5, // correct answers in a row that complete a difficulty
-    MAX_WRONG_IN_A_ROW: 3, // this many crosses in a row: the teacher catches the child and the stage repeats
+    GOAL: 10, // steps that complete a stage. A right answer is one step forward, a wrong one is one step back (so random tapping gets nowhere)
+    MAX_WRONG_IN_A_ROW: 3, // in a chase stage, this many misses in a row and the teacher catches the child
     MISS_GAP_MIN: 3, // a missed item returns after this many other items...
     MISS_GAP_MAX: 5, // ...up to this many
-    LISTEN_CHANCE: 0.35, // chance that a question is "listen and tap the right one"
-    MAX_SAY_RUN: 2, // ...but after this many "say it" questions in a row the next one is always a listening one
-    // (Two tap questions never come one after the other, so most questions are still "say it".)
   };
 
   /**
-   * Spoken names for letters. The renderer passes `spoken` to speechSynthesis
-   * after a miss, so "ay" is used instead of "A" (which can be read as the word "a").
+   * Spoken names for letters, for the phone's own voice (the last resort: see default clips in public/voices):
+   * "ay" is used instead of "A" (which can be read as the word "a").
    */
   const LETTER_NAMES = {
     a: "ay", b: "bee", c: "see", d: "dee", e: "E", f: "eff", g: "jee",
@@ -54,8 +49,8 @@
   const LOWER = "abcdefghijklmnopqrstuvwxyz".split("");
 
   /**
-   * One picture per letter, things young children know. It is the clue that runs across the
-   * screen when a child is stuck, and the example word for that letter's sound.
+   * One picture per letter, things young children know: the example word for that letter's sound,
+   * shown to the teacher who records it.
    * (x uses fox, which ends in x: there is no common picture that starts with it.)
    */
   const PICTURES = {
@@ -68,8 +63,7 @@
 
   /**
    * The sound each consonant makes: [letter, what the game says]. The example word and picture
-   * come from PICTURES. The game says "buh, as in ball" after a miss; the teacher's card shows
-   * the same so they know what to listen for. Hard c and g are used (cat, goat).
+   * come from PICTURES; the recording page shows them so the teacher knows which sound to say. Hard c and g are used (cat, goat).
    */
   const CONSONANTS = [
     ["b", "buh"], ["c", "kuh"], ["d", "duh"], ["f", "fuh"], ["g", "guh"], ["h", "huh"], ["j", "juh"],
@@ -93,7 +87,7 @@
     pig: "🐷", fin: "🦈", lip: "👄", bin: "🗑️", big: "🐘", kid: "🧒", six: "6️⃣", zip: "🤐",
     dog: "🐶", hot: "🔥", pot: "🍲", mop: "🧹", box: "📦", rod: "🎣", fox: "🦊", log: "🪵",
     sun: "☀️", cup: "☕", bus: "🚌", tub: "🛁", nut: "🥜", hut: "🛖", bug: "🐛", hug: "🤗",
-  }).map(([word, clue]) => ({ display: word, spoken: word, clue }));
+  }).map(([word, clue]) => ({ display: word, heard: word, clue, voice: "word-" + word }));
 
   /**
    * Which letters (or words) sound alike. A listening question never offers two choices from the same
@@ -105,8 +99,9 @@
     a: "ay", j: "ay", k: "ay", i: "eye", y: "eye", q: "oo", u: "oo", w: "oo", r: "r", o: "o", h: "h",
   };
   const SOUND_GROUPS = { // consonant SOUNDS that are easy to mix up
-    b: "p", p: "p", d: "t", t: "t", g: "k", k: "k", c: "k", q: "k", f: "f", v: "f", s: "s", z: "s",
-    m: "m", n: "m", l: "l", r: "l", w: "l", y: "l", h: "h", j: "j", x: "x",
+    b: "p", p: "p", d: "t", t: "t", g: "k", k: "k", c: "k", q: "k", s: "s", z: "s",
+    m: "m", n: "m", f: "f", v: "f", w: "f", l: "f", r: "f", y: "f", // v and w are the same sound in much Indian English
+    h: "h", j: "j", x: "x",
   };
   const VOWEL_GROUPS = { "ā": "a1", "ē": "e1", "ī": "i1", "ō": "o1", "ū": "u1", "ă": "a2", "ĕ": "ei", "ĭ": "ei", "ŏ": "ou", "ŭ": "ou" };
   const WORD_GROUP = (it) => ({ a: "a", e: "ei", i: "ei", o: "ou", u: "ou" })[it.key[1]]; // words: by their short vowel
@@ -118,24 +113,23 @@
   const plain = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const soundItem = ([shown, say, example, clue]) => {
     const nfd = shown.normalize("NFD"), kind = /\u0304/.test(nfd) ? "long" : /\u0306/.test(nfd) ? "short" : "";
+    const letter = plain(shown);
     return {
-      key: shown, display: plain(shown),
-      spoken: say + ", " + example, // e.g. "nuh, nose": the word helps when a bare sound is said badly
-      heard: say, slow: true, // played in a listening question as ONE long sound (the game speaks it slowly), no example word
-      hint: (kind ? kind + " " + plain(shown) + ": " : "") + "says “" + say + "” as in " + example, // shown to the teacher
-      clue, say, example, kind,
+      key: shown, display: letter,
+      heard: say, slow: true, // the phone's voice says it as ONE long sound
+      hint: (kind ? kind + " " : "") + letter + ", as in " + example, // shown to the teacher who records it
+      clue, voice: "sound-" + (kind ? kind + "-" : "") + letter,
     };
   };
 
   /*
-   * Level config. Items may be plain strings (a letter) or { display, spoken, hint } objects.
+   * Level config. Items may be plain strings (a letter) or objects (see soundItem).
    * `kid` is the short friendly label the game shows to children.
-   * `mode: "sound"` marks a stage where the child says the letter's SOUND, not its name: the game
-   * then shows a sound cue and the picture word with the letter, and demonstrates at the start.
+   * The first difficulty of a level is the road from Asawarpur to Ashoka; `chase: true` marks the
+   * campus, where the teacher runs after the child and can catch them.
    * To add a level, add an entry here: the engine and the screens need no other change.
    */
-  // How a difficulty asks "listen and tap" questions: what to tell the child, and which choices sound alike.
-  // "ask" is what the game says out loud: just the letter name, spelled so speech reads it right ("ess", not "S"). The question is written, not spoken.
+  // What each stage's question says on screen, and which choices sound alike.
   const LISTEN_NAME = { prompt: "Which letter is this?", group: letterGroup(NAME_GROUPS) };
   const LISTEN_SOUND = { prompt: "Which letter says this sound?", group: letterGroup(SOUND_GROUPS) };
   const LISTEN_VOWEL = { prompt: "Which vowel says this sound?", group: mapGroup(VOWEL_GROUPS) };
@@ -147,7 +141,7 @@
       name: "Level 1",
       difficulties: [
         { id: 1, name: "Letter names: upper case", kid: "Big letters", listen: LISTEN_NAME, items: UPPER },
-        { id: 2, name: "Letter names: lower case", kid: "Small letters", listen: LISTEN_NAME, items: LOWER },
+        { id: 2, chase: true, name: "Letter names: lower case", kid: "Small letters", listen: LISTEN_NAME, items: LOWER },
       ],
     },
     {
@@ -155,49 +149,42 @@
       name: "Level 2",
       difficulties: [
         { id: 1, name: "Letter names: lower case", kid: "Small letters", listen: LISTEN_NAME, items: LOWER },
-        { id: 2, name: "Consonant sounds", kid: "Letter sounds", mode: "sound", listen: LISTEN_SOUND, items: CONSONANTS.map(soundItem) },
+        { id: 2, chase: true, name: "Consonant sounds", kid: "Letter sounds", listen: LISTEN_SOUND, items: CONSONANTS.map(soundItem) },
       ],
     },
     {
       id: 3,
       name: "Level 3",
       difficulties: [
-        { id: 1, name: "Consonant sounds", kid: "Letter sounds", mode: "sound", listen: LISTEN_SOUND, items: CONSONANTS.map(soundItem) },
-        { id: 2, name: "Vowel sounds (long and short)", kid: "Vowel sounds", mode: "sound", listen: LISTEN_VOWEL, items: VOWELS.map(soundItem) },
+        { id: 1, name: "Consonant sounds", kid: "Letter sounds", listen: LISTEN_SOUND, items: CONSONANTS.map(soundItem) },
+        { id: 2, chase: true, name: "Vowel sounds (long and short)", kid: "Vowel sounds", listen: LISTEN_VOWEL, items: VOWELS.map(soundItem) },
       ],
     },
     {
       id: 4,
       name: "Level 4",
       difficulties: [
-        { id: 1, name: "Vowel sounds (long and short)", kid: "Vowel sounds", mode: "sound", listen: LISTEN_VOWEL, items: VOWELS.map(soundItem) },
-        { id: 2, name: "Short vowels in CVC words", kid: "Read the word", listen: LISTEN_WORD, items: CVC_WORDS },
+        { id: 1, name: "Vowel sounds (long and short)", kid: "Vowel sounds", listen: LISTEN_VOWEL, items: VOWELS.map(soundItem) },
+        { id: 2, chase: true, name: "Short vowels in CVC words", kid: "Read the word", listen: LISTEN_WORD, items: CVC_WORDS },
       ],
     },
   ];
 
-  /** Turn a config item (string or object) into { key, display, spoken, hint, clue }. */
+  /** Turn a config item (string or object) into { key, display, heard, slow, hint, clue, voice }. */
   function normalizeItem(raw) {
-    if (typeof raw === "string") {
-      // A single letter is spoken by its name; a word is spoken as itself.
-      const pic = PICTURES[raw.toLowerCase()];
-      const say = LETTER_NAMES[raw.toLowerCase()] || raw;
-      return { key: raw, display: raw, spoken: say, heard: say, hint: "", clue: pic ? pic[0] : "", example: pic ? pic[1] : "" };
-    }
-    return {
-      key: raw.key || raw.display,
-      display: raw.display,
-      spoken: raw.spoken || raw.display,
-      heard: raw.heard || raw.spoken || raw.display,
-      slow: !!raw.slow,
-      example: raw.example || "",
-      kind: raw.kind || "",
-      hint: raw.hint || "",
-      clue: raw.clue || "",
-      say: raw.say || "",
-      example: raw.example || "",
-    };
+    if (typeof raw !== "string") return Object.assign({ key: raw.display, slow: false, hint: "" }, raw);
+    const l = raw.toLowerCase();
+    // A and a share one recording: they have the same name.
+    return { key: raw, display: raw, heard: LETTER_NAMES[l] || raw, slow: false, hint: "the letter's name", clue: "", voice: "name-" + l };
   }
+
+  /** Everything a teacher can record, in groups: [{ name, clips: [{ voice, display, hint, clue }] }]. */
+  const VOICES = [
+    { name: "Letter names", items: LOWER },
+    { name: "Letter sounds", items: CONSONANTS.map(soundItem) },
+    { name: "Vowel sounds", items: VOWELS.map(soundItem) },
+    { name: "Words", items: CVC_WORDS },
+  ].map((g) => ({ name: g.name, clips: g.items.map(normalizeItem) }));
 
   // ----------------------------------------------------------------- state
 
@@ -226,14 +213,13 @@
       levels,
       levelIndex,
       diffIndex,
-      streak: 0,
-      wrongInARow: 0, // also how close the chasing teacher is: 3 = caught
+      steps: 0, // how far along this stage: GOAL finishes it
+      streak: 0, // right answers in a row (the runner speeds up)
+      wrongInARow: 0, // in a chase, also how close the teacher is: 3 = caught
       covered, // { "levelId:diffId": [item keys answered correctly at least once] }
       completedLevels: Array.from(progress.completedLevels || []),
       missed: [], // [{ key, wait }]: missed items waiting to come back
       lastKey: null, // key of the item asked most recently
-      lastTap: false, // was the last question a "tap the answer" one? (never two in a row)
-      sinceTap: RULES.MAX_SAY_RUN, // "say it" questions since the last tap question; a new stage starts with a listening one
       current: null, // the item being asked right now
       status: "playing", // "playing" | "levelComplete"
     };
@@ -263,7 +249,7 @@
    * must not be asked straight away either.
    */
   function resetAttempt(s) {
-    s.sinceTap = RULES.MAX_SAY_RUN; s.lastTap = false;
+    s.steps = 0;
     s.streak = 0;
     s.wrongInARow = 0;
     s.missed = [];
@@ -276,25 +262,16 @@
     return arr[Math.floor(rng() * arr.length)];
   }
 
-  /**
-   * Choose the next item to ask and store it as state.current.
-   *  1. A missed item whose countdown has reached 0 comes back first.
-   *  2. Otherwise an uncovered item, in random order.
-   *  3. If everything is covered, any item from the whole pool.
-   * Never the same item twice in a row. Items waiting in the missed queue are
-   * not drawn from the pool, so the 3 to 5 item gap is respected.
-   */
   const shuffle = (a, rng) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   /**
-   * Three choices for a listening question: the right one and two that sound clearly different from it
+   * Three choices for a question: the right one and two that sound clearly different from it
    * AND from each other (each from a different sound group). Returns null if the pool is too small.
    */
-  function listenChoices(s, item, rng, group) {
+  function listenChoices(s, item, rng) {
     const cfg = currentDifficulty(s).listen;
     if (!cfg) return null;
-    group = group || cfg.group;
-    const mine = group(item), byGroup = new Map();
+    const group = cfg.group, mine = group(item), byGroup = new Map();
     for (const it of poolOf(s)) {
       const g = group(it);
       if (it.key === item.key || g === mine || it.display === item.display) continue; // never two tiles that look the same
@@ -310,6 +287,14 @@
     return chosen.length === 3 ? shuffle(chosen, rng) : null;
   }
 
+  /**
+   * Choose the next item to ask and store it as state.current, with three `choices` to tap.
+   *  1. A missed item whose countdown has reached 0 comes back first.
+   *  2. Otherwise an uncovered item, in random order.
+   *  3. If everything is covered, any item from the whole pool.
+   * Never the same item twice in a row. Items waiting in the missed queue are
+   * not drawn from the pool, so the 3 to 5 item gap is respected.
+   */
   function nextQuestion(s, rng) {
     rng = rng || Math.random;
     const pool = poolOf(s);
@@ -346,17 +331,8 @@
     // Every other waiting item is now one question closer to returning.
     for (const m of s.missed) if (m.wait > 0) m.wait -= 1;
 
-    // Mix and match. Mostly "say it" (kind "say"); sometimes "listen and tap the right one" (kind "listen").
-    // Never two tap questions in a row.
-    const cfg = currentDifficulty(s).listen;
-    chosen.kind = "say";
-    if (cfg && !s.lastTap && (s.sinceTap >= RULES.MAX_SAY_RUN || rng() < RULES.LISTEN_CHANCE)) {
-      const choices = listenChoices(s, chosen, rng);
-      if (choices) { chosen.kind = "listen"; chosen.choices = choices; chosen.prompt = cfg.prompt; chosen.ask = cfg.ask ? cfg.ask(chosen) : chosen.heard; }
-    }
-    chosen.listen = chosen.kind !== "say"; // the child taps an answer (so no teacher is needed)
-    s.lastTap = chosen.listen;
-    s.sinceTap = chosen.listen ? 0 : s.sinceTap + 1;
+    chosen.choices = listenChoices(s, chosen, rng);
+    chosen.prompt = (currentDifficulty(s).listen || {}).prompt || "";
 
     s.current = chosen;
     s.lastKey = chosen.key;
@@ -366,14 +342,14 @@
   // ----------------------------------------------------------------- rules
 
   /**
-   * Apply the teacher's verdict for state.current. Mutates state and returns
+   * Apply the child's answer to state.current. Mutates state and returns
    * { events } for the renderer, in the order they should be played:
    *
    *   { type: "correct",   item, streak }
-   *   { type: "incorrect", item, wrongInARow }              // 1 or 2: the teacher gets closer
+   *   { type: "incorrect", item, wrongInARow }              // in a chase the teacher gets closer
    *   { type: "difficultyComplete", fromDifficulty, toDifficulty }
    *   { type: "levelComplete", level, nextLevel }           // nextLevel is null after the last level
-   *   { type: "repeatStage", reason: "caught", fromDifficulty, toDifficulty }  // 3 wrong in a row
+   *   { type: "repeatStage", reason: "caught", fromDifficulty, toDifficulty }  // 3 wrong in a row in a chase stage
    *
    * After "difficultyComplete" and "repeatStage" the counters are already reset
    * and the next call to nextQuestion() belongs to the new stage.
@@ -391,11 +367,12 @@
 
     if (verdict === "correct") {
       s.streak += 1;
+      s.steps += 1;
       s.wrongInARow = 0;
       markCovered(s, item.key);
       events.push({ type: "correct", item, streak: s.streak });
 
-      if (s.streak >= RULES.STREAK_GOAL) {
+      if (s.steps >= RULES.GOAL) {
         if (s.diffIndex + 1 < level.difficulties.length) {
           s.diffIndex += 1;
           resetAttempt(s);
@@ -418,6 +395,7 @@
       }
     } else {
       s.streak = 0;
+      s.steps = Math.max(0, s.steps - 1);
       s.wrongInARow += 1;
       // The missed item returns after 3 to 5 other items.
       const gap =
@@ -426,8 +404,8 @@
       s.missed.push({ key: item.key, wait: gap });
       events.push({ type: "incorrect", item, wrongInARow: s.wrongInARow });
 
-      if (s.wrongInARow >= RULES.MAX_WRONG_IN_A_ROW) {
-        // Caught. Failing D1 repeats D1. Failing any later difficulty goes back to D1.
+      if (currentDifficulty(s).chase && s.wrongInARow >= RULES.MAX_WRONG_IN_A_ROW) {
+        // Caught: back to the start of the road.
         s.diffIndex = 0;
         resetAttempt(s);
         events.push({
@@ -455,46 +433,13 @@
     };
   }
 
-  /**
-   * The part of the state that is not in the saved progress. It is sent to the
-   * server with each checkpoint so that, if the phone reloads while the child
-   * is waiting at a book, the same question comes back with the same streak and chase distance.
-   * Take it right after nextQuestion().
-   */
-  function snapshotAttempt(s) {
-    return {
-      streak: s.streak,
-      wrongInARow: s.wrongInARow,
-      missed: s.missed.map((m) => ({ key: m.key, wait: m.wait })),
-      lastKey: s.lastKey,
-    };
-  }
-
-  /** Put a snapshot back and make `itemKey` the current question. Returns the item, or null if it is not in this pool. */
-  function resumeAt(s, attempt, itemKey) {
-    const item = poolOf(s).find((it) => it.key === itemKey);
-    if (!item) return null;
-    if (attempt) {
-      s.streak = attempt.streak;
-      s.wrongInARow = attempt.wrongInARow;
-      s.missed = (attempt.missed || []).map((m) => ({ key: m.key, wait: m.wait }));
-      s.lastKey = attempt.lastKey || item.key;
-    } else {
-      s.lastKey = item.key;
-    }
-    s.current = item;
-    return item;
-  }
-
   return {
     RULES,
     LEVELS,
-    LETTER_NAMES,
+    VOICES,
     createState,
     nextQuestion,
     applyVerdict,
-    snapshotAttempt,
-    resumeAt,
     listenChoices,
     toProgress,
     normalizeItem,

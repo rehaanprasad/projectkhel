@@ -53,18 +53,19 @@ input, button { font-family: inherit; }
 }
 canvas#world, canvas#fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 canvas#fx { z-index: 50; pointer-events: none; }
+.px { image-rendering: pixelated; display: block; }
 .hidden { display: none !important; }
 
 /* ------------------------------------------------------------------ buttons */
 .btn {
   appearance: none; border: 0; cursor: pointer; color: #fff; background: var(--blue);
   font-weight: 800; font-size: 1.3rem; line-height: 1.1; letter-spacing: .01em;
-  min-height: max(48px, 3.4rem); padding: .55rem 1.3rem; border-radius: 1.2rem;
+  min-height: max(48px, 3.4rem); padding: .55rem 1.3rem; border-radius: .2rem;
   box-shadow: 0 .3rem 0 rgba(0, 0, 0, .2);
   transition: transform .08s, box-shadow .08s, filter .2s;
 }
 .btn:active:not([disabled]) { transform: translateY(.22rem); box-shadow: 0 .08rem 0 rgba(0, 0, 0, .2); }
-.btn.big { width: 100%; min-height: max(56px, 4.2rem); font-size: 1.55rem; border-radius: 1.4rem; }
+.btn.big { width: 100%; min-height: max(56px, 4.2rem); font-size: 1.55rem; border-radius: .2rem; }
 .btn.green { background: var(--green); }
 .btn.sun { background: var(--sun); color: var(--ink); }
 .btn.coral { background: var(--coral); }
@@ -75,15 +76,14 @@ canvas#fx { z-index: 50; pointer-events: none; }
 
 .roundbtn {
   position: absolute; z-index: 30; width: max(48px, 3.2rem); height: max(48px, 3.2rem);
-  border-radius: 50%; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center;
+  border-radius: .2rem; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center;
   background: rgba(255, 255, 255, .9); box-shadow: 0 .2rem 0 rgba(0, 0, 0, .15); color: var(--ink);
-  bottom: calc(var(--sab) + .8rem);
+  top: calc(var(--sat) + .7rem);
 }
 .roundbtn svg { width: 55%; height: 55%; }
 #muteBtn { right: calc(var(--sar) + .8rem); }
 #homeBtn { left: calc(var(--sal) + .8rem); display: none; }
 #app.ingame #homeBtn { display: grid; }
-#app.at-book #homeBtn { display: none; } /* the checkpoint screen shows only the question, the HUD and mute */
 #app.onadmin .roundbtn, #app.onadmin #muteBtn { display: none; }
 
 /* ------------------------------------------------------------------ screens */
@@ -94,7 +94,7 @@ canvas#fx { z-index: 50; pointer-events: none; }
 .screen.show { display: flex; }
 .screen.form { justify-content: flex-start; padding-top: calc(var(--sat) + 3.2rem); background: rgba(43, 42, 76, .28); }
 .panel {
-  background: #fff; border-radius: 1.8rem; padding: 1.3rem 1.2rem 1.4rem;
+  background: #fff; border-radius: .2rem; padding: 1.3rem 1.2rem 1.4rem;
   box-shadow: 0 .5rem 0 rgba(0, 0, 0, .12); display: flex; flex-direction: column; gap: .9rem;
 }
 .panel h2 { margin: 0 0 .1rem; font-size: 1.7rem; text-align: center; }
@@ -102,7 +102,7 @@ canvas#fx { z-index: 50; pointer-events: none; }
 .panel input {
   -webkit-user-select: text; user-select: text;
   font-size: max(16px, 1.4rem); font-weight: 700; color: var(--ink);
-  min-height: max(48px, 3.4rem); padding: .4rem 1rem; border-radius: 1rem;
+  min-height: max(48px, 3.4rem); padding: .4rem 1rem; border-radius: .2rem;
   border: .17rem solid #D9D4EC; background: #FBFAFF; width: 100%;
 }
 .panel input:focus { border-color: var(--blue); outline: none; }
@@ -112,18 +112,12 @@ canvas#fx { z-index: 50; pointer-events: none; }
 /* menu */
 #menu { justify-content: space-between; }
 .logo { text-align: center; margin-top: 2.2rem; }
-.logo h1 {
-  margin: 0; font-size: 2.6rem; line-height: 1; letter-spacing: .02em; color: #fff; white-space: nowrap;
-  text-shadow: 0 .28rem 0 var(--coral), 0 .5rem 0 rgba(0, 0, 0, .15);
-}
-.logo p {
-  display: inline-block; margin: .8rem 0 0; padding: .2rem .8rem; border-radius: 1rem; font-size: 1.1rem; font-weight: 800;
-  color: var(--ink); background: rgba(255, 255, 255, .8); /* readable on every scene, including the night sky */
-}
+.logo h1 { margin: 0; display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+.logo h1 canvas { filter: drop-shadow(.25rem .25rem 0 var(--ink)); }
 .menubtns { display: flex; flex-direction: column; gap: .75rem; padding-bottom: 3.7rem; }
 .menubtns .btn.big { min-height: max(52px, 3.6rem); font-size: 1.45rem; }
 .hello {
-  display: inline-block; margin-top: .8rem; background: rgba(255, 255, 255, .92); border-radius: 1.2rem; padding: .45rem 1.1rem;
+  display: inline-block; margin-top: .8rem; background: rgba(255, 255, 255, .92); border-radius: .2rem; padding: .45rem 1.1rem;
   text-align: center; font-weight: 800; box-shadow: 0 .2rem 0 rgba(0, 0, 0, .1);
 }
 .hello b { font-size: 1.45rem; color: var(--coral); }
@@ -132,121 +126,63 @@ canvas#fx { z-index: 50; pointer-events: none; }
 .avatars { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
 .avatar {
   display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .3rem .3rem .5rem; cursor: pointer;
-  border: .2rem solid #E3DFF2; border-radius: 1.2rem; background: #FBFAFF; font: inherit; font-weight: 900; font-size: 1.2rem; color: var(--ink);
+  border: .2rem solid #E3DFF2; border-radius: .2rem; background: #FBFAFF; font: inherit; font-weight: 900; font-size: 1.2rem; color: var(--ink);
 }
 .avatar canvas { width: 4.6rem; height: 5.75rem; }
 .avatar.on { border-color: var(--green); background: #E8F8EF; box-shadow: 0 .25rem 0 rgba(46, 184, 114, .3); }
 
 /* ---------------------------------------------------------------------- HUD */
-#hud {
-  position: absolute; left: 0; right: 0; top: 0; z-index: 20; pointer-events: none; display: none;
-  grid-template-columns: auto 1fr auto; align-items: start; gap: .5rem;
-  padding: calc(var(--sat) + .7rem) calc(var(--sar) + .8rem) 0 calc(var(--sal) + .8rem);
+#hud { position: absolute; left: 0; right: 0; top: calc(var(--sat) + .7rem); z-index: 20; pointer-events: none; display: none; }
+#app.ingame #hud { display: block; }
+#journey {
+  margin: 0 calc(var(--sar) + 4.5rem) 0 calc(var(--sal) + 4.5rem); min-height: max(48px, 3.2rem); padding: .4rem .5rem .25rem;
+  background: rgba(255, 255, 255, .92); box-shadow: 0 .2rem 0 rgba(0, 0, 0, .2);
 }
-#app.ingame #hud { display: grid; }
-#meter {
-  grid-column: 2; justify-self: center; display: flex; gap: .2rem; padding: .28rem; margin-top: .15rem;
-  background: rgba(255, 255, 255, .85); border-radius: 1rem; box-shadow: 0 .15rem 0 rgba(0, 0, 0, .12);
+#meter { display: flex; gap: .15rem; }
+#meter i { flex: 1; height: 1.1rem; background: #DAD5EA; }
+#meter i.on { background: var(--sun); box-shadow: inset 0 -.25rem 0 #E39A12; }
+#app.chase #meter i.on { background: var(--coral); box-shadow: inset 0 -.25rem 0 #C93F35; }
+#places { display: flex; justify-content: space-between; margin-top: .2rem; font-size: .85rem; font-weight: 900; }
+#coins {
+  position: absolute; left: calc(var(--sal) + .8rem); top: max(56px, 3.9rem); display: flex; align-items: center; gap: .35rem;
+  background: rgba(255, 255, 255, .92); padding: .15rem .6rem; box-shadow: 0 .15rem 0 rgba(0, 0, 0, .2);
 }
-#meter i { display: block; width: 1.28rem; height: 1.15rem; border-radius: .5rem; background: #E3DFF2; transition: background .5s, transform .4s; }
-#meter i.on { background: linear-gradient(#FFE37A, #FFB020); box-shadow: inset 0 -.15rem 0 rgba(0, 0, 0, .12); }
-#meter i.pop { animation: pop .55s cubic-bezier(.2, 1.6, .4, 1); }
-#meter i.drain { background: #E3DFF2; transition: background .9s ease-in; }
-#acct {
-  display: flex; align-items: baseline; gap: .35rem; background: #fff; border-radius: 1rem;
-  padding: .2rem .7rem .25rem; box-shadow: 0 .15rem 0 rgba(0, 0, 0, .12);
-}
-#acct b { font-size: 1.3rem; font-weight: 900; max-width: 8.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
-@keyframes pop { 0% { transform: scale(1); } 45% { transform: scale(1.55); } 100% { transform: scale(1); } }
-
-/* ----------------------------------------------------- the question ("page") */
-#question {
-  position: absolute; inset: 0; z-index: 12; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s;
-  background:
-    radial-gradient(120% 90% at 50% 50%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 60%),
-    linear-gradient(90deg, rgba(0, 0, 0, .07), rgba(0, 0, 0, 0) 7%),
-    var(--cream);
-}
-#question.show { opacity: 1; visibility: visible; }
-#qglyph { display: grid; place-items: center; transition: transform .35s cubic-bezier(.2, 1.4, .4, 1); }
-#qglyph.bounce { transform: scale(1.06); }
-#qglyph svg { display: block; overflow: visible; }
-#qcaption {
-  position: absolute; left: 0; right: 0; top: 17%; text-align: center; font-size: 2.3rem; font-weight: 900;
-  color: var(--green); opacity: 0; transform: translateY(.6rem); transition: opacity .3s, transform .3s;
-}
-#qcaption.show { opacity: 1; transform: none; }
-#qcaption.soft { color: #E8873A; }
-#qcaption.cue { color: var(--purple); }
-#cardNote { margin: 0; font-size: 1.5rem; font-weight: 900; color: var(--purple); }
-/* sound stages: a talking head, moving sound waves and the picture word under the letter */
-#soundCue { display: flex; align-items: center; gap: .5rem; margin-top: 1rem; font-size: 2.6rem; line-height: 1; }
-#soundCue.hidden { display: none; }
-#soundCue .waves { display: flex; gap: .25rem; align-items: center; }
-#soundCue .waves i { display: block; width: .35rem; border-radius: .2rem; background: var(--purple); animation: wave .9s ease-in-out infinite; }
-#soundCue .waves i:nth-child(1) { height: 1rem; } #soundCue .waves i:nth-child(2) { height: 1.8rem; animation-delay: .15s; } #soundCue .waves i:nth-child(3) { height: 1.2rem; animation-delay: .3s; }
-@keyframes wave { 0%, 100% { transform: scaleY(.5); } 50% { transform: scaleY(1.2); } }
-#soundCue .word { font-size: 1.6rem; font-weight: 900; color: #5B5880; }
-
-/* "listen and tap" questions: a big replay button and three big answers */
-#listenBox { display: flex; flex-direction: column; align-items: center; gap: 1.6rem; }
-/* listening: the prompt sits in the flow above the button, so the two can never overlap (even on small or short screens) */
-#question.listening { justify-content: flex-start; padding: calc(var(--sat) + 4.6rem) 1rem 1rem; gap: 1.6rem; overflow: hidden; }
-#question.listening #qcaption { position: static; font-size: 2rem; line-height: 1.15; padding: 0 .5rem; }
-#question.listening #qglyph, #question.listening #dots { display: none; }
-#listenBox.hidden { display: none; }
-#replay {
-  width: 7rem; height: 7rem; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; color: #fff;
-  background: var(--purple); box-shadow: 0 .4rem 0 rgba(0, 0, 0, .2); animation: listen-pulse 1.6s ease-in-out infinite;
-}
-#replay svg { width: 55%; height: 55%; }
-#replay:active { transform: translateY(.25rem); box-shadow: 0 .1rem 0 rgba(0, 0, 0, .2); }
-@keyframes listen-pulse { 0%, 100% { box-shadow: 0 .4rem 0 rgba(0, 0, 0, .2), 0 0 0 0 rgba(142, 92, 247, .5); } 50% { box-shadow: 0 .4rem 0 rgba(0, 0, 0, .2), 0 0 0 1.1rem rgba(142, 92, 247, 0); } }
-#choices { display: flex; gap: .7rem; justify-content: center; flex-wrap: nowrap; padding: 0; }
-#choices.words { flex-direction: column; align-items: center; flex-wrap: nowrap; }
-.choice {
-  min-width: 5.6rem; min-height: 7rem; padding: .4rem .5rem; display: grid; place-items: center; cursor: pointer; background: #fff;
-  border: .25rem solid #E3DFF2; border-radius: 1.4rem; box-shadow: 0 .3rem 0 rgba(0, 0, 0, .12);
-}
-#choices.words .choice { min-height: 5rem; min-width: 12rem; }
-.choice:active:not([disabled]) { transform: translateY(.2rem); box-shadow: 0 .1rem 0 rgba(0, 0, 0, .12); }
-.choice.right { border-color: var(--green); background: #E8F8EF; }
-.choice.wrong { border-color: #E8873A; background: #FFF1E4; opacity: .8; }
-.choice svg { display: block; overflow: visible; }
-
-/* the coin counter */
-#coins { display: flex; align-items: center; gap: .35rem; background: #fff; border-radius: 1rem; padding: .2rem .7rem .2rem .45rem; box-shadow: 0 .15rem 0 rgba(0, 0, 0, .12); align-self: start; }
-#coins .coinicon {
-  width: 1.4rem; height: 1.4rem; border-radius: 50%; border: .15rem solid #B7790B; flex: none;
-  background: radial-gradient(circle at 35% 30%, #FFF1A0, #FFC93C 55%, #E39A12); animation: coin-spin 2.4s ease-in-out infinite;
-}
+#coins .coinicon { width: .9rem; height: 1.2rem; background: var(--sun); box-shadow: inset -.2rem -.2rem 0 #E39A12, inset .15rem .15rem 0 #FFF1A0; }
 #coins b { font-size: 1.3rem; font-weight: 900; min-width: 1.2rem; }
 #coins.pop { animation: coin-pop .35s ease-out; }
-@keyframes coin-spin { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.25); } }
-@keyframes coin-pop { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
-#dots { display: flex; gap: 1.15rem; height: 1.6rem; margin-top: 1.4rem; align-items: center; }
-#dots i { width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--ink); visibility: hidden; }
-#dots.off { display: none; }
-/* the question is drawn stroke by stroke (paths get their own dash length and delay from glyphs.js) */
-@keyframes khel-write { 0% { opacity: 0; } 1% { opacity: 1; } 100% { opacity: 1; stroke-dashoffset: 0; } }
+@keyframes coin-pop { 40% { transform: scale(1.3); } }
 
-/* a picture clue that rolls or hops across the bottom when a child is stuck */
-#clue { position: absolute; bottom: calc(var(--sab) + 5%); left: 110%; font-size: 4.6rem; line-height: 1; pointer-events: none; }
-#clue.go { animation: clue-move 5s linear forwards; }
-#clue span { display: inline-block; }
-#clue.go.roll span { animation: clue-roll .9s linear infinite; }
-#clue.go.hop span { animation: clue-hop .32s ease-in-out infinite alternate; }
-@keyframes clue-move { from { left: 105%; } to { left: -35%; } }
-@keyframes clue-roll { to { transform: rotate(-360deg); } }
-@keyframes clue-hop { from { transform: translateY(0); } to { transform: translateY(-1.4rem); } }
-
-#tapHint {
-  position: absolute; z-index: 25; left: 50%; bottom: calc(var(--sab) + 6.5rem); transform: translateX(-50%);
-  background: #fff; color: var(--ink); font-weight: 900; font-size: 1.5rem; padding: .5rem 1.2rem; border-radius: 1.2rem;
-  box-shadow: 0 .3rem 0 rgba(0, 0, 0, .15); pointer-events: none; animation: hint-pulse 1s ease-in-out infinite;
+/* words that jump up over the run: they never stop the game */
+#banner {
+  position: absolute; z-index: 18; left: 0; right: 0; top: 21%; padding: 0 1rem; text-align: center; pointer-events: none; visibility: hidden;
+  font-size: 2.7rem; line-height: 1.05; font-weight: 900; color: #fff; white-space: pre-line;
+  text-shadow: .15rem .15rem 0 var(--ink), -.12rem -.12rem 0 var(--ink), .15rem -.12rem 0 var(--ink), -.12rem .15rem 0 var(--ink), 0 .4rem 0 var(--ink);
 }
-@keyframes hint-pulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.1); } }
+#banner.go { visibility: visible; animation: slam 1.7s steps(24) both; }
+#banner.alarm { color: var(--sun); }
+@keyframes slam { 0% { transform: scale(2.6); opacity: 0; } 14% { transform: scale(.92); opacity: 1; } 22%, 82% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; visibility: hidden; } }
+
+/* the question: a speaker and three letters over the world */
+#ask {
+  position: absolute; z-index: 20; left: 0; right: 0; bottom: 0; display: none; flex-direction: column; align-items: center; gap: .6rem;
+  padding: 0 calc(var(--sar) + .8rem) calc(var(--sab) + 1.1rem) calc(var(--sal) + .8rem);
+}
+#ask.show { display: flex; }
+#replay {
+  display: flex; align-items: center; gap: .5rem; min-height: 48px; padding: .3rem .9rem; border: 0; cursor: pointer;
+  font-size: 1.1rem; font-weight: 900; color: #fff; background: var(--purple); box-shadow: 0 .25rem 0 #5E35BF;
+}
+#replay svg { width: 1.7rem; height: 1.7rem; flex: none; }
+#choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; width: 100%; }
+.choice {
+  height: 7.6rem; padding: 0; display: grid; place-items: center; cursor: pointer; background: #fff; border: .25rem solid var(--ink);
+  box-shadow: inset 0 -.5rem 0 #DAD5EA, 0 .3rem 0 rgba(0, 0, 0, .25); animation: tile-in .22s steps(5) both;
+}
+.choice:nth-child(2) { animation-delay: .04s; } .choice:nth-child(3) { animation-delay: .08s; }
+@keyframes tile-in { 0% { transform: translateY(60%) scale(.4); } 70% { transform: translateY(-8%) scale(1.06); } 100% { transform: none; } }
+.choice:active { transform: translateY(.2rem); }
+.choice.right { background: #8BE9A8; box-shadow: inset 0 -.5rem 0 var(--green); }
+.choice.wrong { background: #FFC2AE; box-shadow: inset 0 -.5rem 0 #E8873A; opacity: .75; }
 
 /* ------------------------------------------------------------ pop-up cards */
 #card {
@@ -255,7 +191,7 @@ canvas#fx { z-index: 50; pointer-events: none; }
 }
 #card.show { opacity: 1; visibility: visible; }
 #card .box {
-  width: 100%; background: #fff; border-radius: 2rem; padding: 2rem 1.4rem 1.7rem; text-align: center;
+  width: 100%; background: #fff; border-radius: .2rem; padding: 2rem 1.4rem 1.7rem; text-align: center;
   box-shadow: 0 .6rem 0 rgba(0, 0, 0, .14); transform: scale(.85); transition: transform .35s cubic-bezier(.2, 1.4, .4, 1);
   display: flex; flex-direction: column; gap: 1rem; align-items: center;
 }
@@ -272,14 +208,11 @@ canvas#fx { z-index: 50; pointer-events: none; }
 
 #toast {
   position: absolute; z-index: 60; left: 50%; bottom: calc(var(--sab) + 5.4rem); transform: translate(-50%, 1rem);
-  background: var(--ink); color: #fff; padding: .7rem 1.2rem; border-radius: 1.2rem; font-weight: 800; font-size: 1.05rem;
+  background: var(--ink); color: #fff; padding: .7rem 1.2rem; border-radius: .2rem; font-weight: 800; font-size: 1.05rem;
   max-width: 88%; text-align: center; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
 }
+#app.ingame #toast { bottom: calc(var(--sab) + 15rem); } /* never over the letters */
 #toast.show { opacity: .95; transform: translate(-50%, 0); }
-#reconnect {
-  position: absolute; z-index: 25; left: 50%; top: calc(var(--sat) + 4rem); transform: translateX(-50%);
-  background: rgba(43, 42, 76, .55); color: #fff; padding: .25rem .8rem; border-radius: 1rem; font-size: .9rem; font-weight: 700;
-}
 
 /* ------------------------------------------------------------ teacher page */
 #admin {
@@ -296,78 +229,48 @@ canvas#fx { z-index: 50; pointer-events: none; }
   padding: .9rem calc(var(--sar) + .9rem) calc(var(--sab) + 1.2rem) calc(var(--sal) + .9rem);
   display: flex; flex-direction: column; gap: .9rem;
 }
-.addrow { display: flex; gap: .6rem; }
-.addrow input, .gate input {
-  -webkit-user-select: text; user-select: text; flex: 1; min-width: 0; font-size: max(16px, 1.5rem); font-weight: 800;
-  min-height: max(48px, 3.4rem); padding: .3rem 1rem; border-radius: 1rem;
-  border: .17rem solid #D9D4EC; background: #fff; color: var(--ink);
+.gate input {
+  -webkit-user-select: text; user-select: text; font-size: max(16px, 1.3rem); font-weight: 800; min-height: max(48px, 3.4rem);
+  padding: .3rem 1rem; border: .17rem solid #D9D4EC; background: #fff; color: var(--ink);
 }
-.gate input { text-transform: none; letter-spacing: 0; font-size: max(16px, 1.3rem); }
 .gate { display: flex; flex-direction: column; gap: .8rem; padding: 1.2rem; }
 .gate p { margin: 0; font-weight: 700; }
-.child {
-  background: #fff; border-radius: 1.4rem; padding: .8rem; box-shadow: 0 .25rem 0 var(--line);
-  display: flex; flex-direction: column; gap: .6rem;
-}
-.child.gone { opacity: .6; }
-.crow { display: flex; align-items: center; gap: .6rem; }
-.dot { width: 1rem; height: 1rem; border-radius: 50%; background: #BDB9CF; flex: none; }
-.dot.on { background: #20C26B; animation: pulse 1s ease-out infinite; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(32, 194, 107, .6); } 100% { box-shadow: 0 0 0 .9rem rgba(32, 194, 107, 0); } }
-.cid { font-size: 1.7rem; font-weight: 900; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rm { min-height: max(48px, 2.6rem); font-size: .95rem; padding: .3rem .8rem; border-radius: .9rem; border: 0; background: #F1EEF9; color: #6A6690; font-weight: 800; cursor: pointer; }
-.rmconfirm { display: flex; gap: .4rem; align-items: center; font-weight: 800; font-size: .95rem; }
-.rmconfirm .rm.yes { background: #FFD9D6; color: #B3261E; }
-.child input.label {
-  -webkit-user-select: text; user-select: text; font-size: max(16px, 1.15rem); font-weight: 700; min-height: max(48px, 3rem);
-  padding: .3rem .8rem; border-radius: .9rem; border: .15rem dashed #CFCAE6; background: #FBFAFF; color: var(--ink); width: 100%;
-}
-.asking { font-size: 1.05rem; font-weight: 800; color: #5B5880; min-height: 2.2rem; display: flex; align-items: center; gap: .5rem; }
-.hint { font-size: 1.05rem; font-weight: 700; color: #5B5880; margin-top: -.3rem; min-height: 0; }
-.hint:empty { display: none; }
-.asking b { font-size: 2rem; line-height: 1; color: var(--ink); background: #FFF0B8; border-radius: .7rem; padding: .1rem .7rem; min-width: 2.4rem; text-align: center; }
-.verdicts { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
-.vbtn {
-  min-height: max(64px, 5rem); border: 0; border-radius: 1.2rem; display: grid; place-items: center; cursor: pointer;
-  color: #fff; box-shadow: 0 .3rem 0 rgba(0, 0, 0, .2); transition: transform .08s, filter .2s;
-}
-.vbtn svg { width: 2.6rem; height: 2.6rem; }
-.vbtn.tick { background: #1FAE63; }
-.vbtn.cross { background: #E5484D; }
-.vbtn:active:not([disabled]) { transform: translateY(.22rem); box-shadow: 0 .08rem 0 rgba(0, 0, 0, .2); }
-.vbtn[disabled] { background: #D5D2E2; box-shadow: none; cursor: default; }
-.empty { text-align: center; padding: 2rem 1rem; color: #7B7899; font-weight: 700; }
+.note { margin: 0; font-weight: 700; color: #5B5880; }
+.tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; }
+.tabs button { min-height: 48px; border: 0; background: #E9E4F7; color: var(--ink); font-weight: 900; font-size: 1.05rem; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--purple); color: #fff; }
+#clips { display: flex; flex-direction: column; gap: .6rem; }
+.clip { background: #fff; padding: .6rem .7rem; box-shadow: 0 .2rem 0 var(--line); display: grid; grid-template-columns: auto 1fr; gap: .3rem .7rem; align-items: center; }
+.clip > b { font-size: 2rem; min-width: 2.4rem; text-align: center; }
+.clip .hint { font-weight: 800; }
+.clip .state { font-size: .95rem; font-weight: 700; color: #7B7899; }
+.clip.saved .state { color: #1E8E57; }
+.clip.draft { outline: .2rem solid var(--sun); }
+.clip.draft .state { color: #B26A00; }
+.clip .acts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.clip .btn { min-height: 48px; font-size: 1.05rem; padding: .3rem; }
+.clip .btn.on { animation: blink .8s steps(2) infinite; }
+@keyframes blink { 50% { filter: brightness(1.35); } }
 </style>
 </head>
 <body>
 <div id="app">
   <canvas id="world"></canvas>
 
-  <!-- Heads-up display: streak meter (middle), the child's name (right). The chasing teacher shows how close a catch is. -->
+  <!-- Over the run: how far along the journey is, the coins, the shout-outs and the question -->
   <div id="hud" aria-hidden="true">
+    <div id="journey"><div id="meter"></div><div id="places"><span id="placeA"></span><span id="placeB"></span></div></div>
     <div id="coins"><span class="coinicon"></span><b id="coinN">0</b></div>
-    <div id="meter"><i></i><i></i><i></i><i></i><i></i></div>
-    <div id="acct"><b id="acctName">----</b></div>
   </div>
-  <div id="reconnect" class="hidden">Finding the connection...</div>
-
-  <!-- The checkpoint screen: only the question, and the looping dots -->
-  <div id="question" aria-live="polite">
-    <div id="qcaption"></div>
-    <div id="qglyph"></div>
-    <div id="dots"><i></i><i></i><i></i><i></i><i></i></div>
-    <div id="soundCue" class="hidden" aria-hidden="true"><span class="talk">🗣️</span><span class="waves"><i></i><i></i><i></i></span><span class="pic"></span><b class="word"></b></div>
-    <div id="listenBox" class="hidden">
-      <button id="replay" type="button" aria-label="Hear it again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z" fill="currentColor"/><path d="M16.5 8.5 Q19 12 16.5 15.5 M19.5 5.5 Q24 12 19.5 18.5"/></svg></button>
-      <div id="choices"></div>
-    </div>
-    <div id="clue" aria-hidden="true"><span></span></div>
+  <div id="banner" role="status"></div>
+  <div id="ask">
+    <button id="replay" type="button" aria-label="Hear it again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z" fill="currentColor"/><path d="M16.5 8.5 Q19 12 16.5 15.5 M19.5 5.5 Q24 12 19.5 18.5"/></svg><span id="prompt"></span></button>
+    <div id="choices"></div>
   </div>
-  <div id="tapHint" class="hidden">Tap to jump!</div>
 
   <!-- Main menu -->
   <section id="menu" class="screen">
-    <div class="logo"><h1>Project Khel</h1><p>Run, read and say the letter!</p>
+    <div class="logo"><h1 id="title" aria-label="Project Khel"></h1>
       <div class="hello hidden" id="hello">Hi <b id="helloName">friend</b>! <span id="helloCoins"></span></div>
     </div>
     <div class="menubtns" id="menuOut">
@@ -386,8 +289,8 @@ canvas#fx { z-index: 50; pointer-events: none; }
     <form class="panel" id="createForm" autocomplete="off" novalidate>
       <h2>Make my account</h2>
       <div class="avatars" role="radiogroup" aria-label="Pick your runner">
-        <button type="button" class="avatar on" data-avatar="boy" role="radio" aria-checked="true"><canvas width="120" height="150"></canvas>Boy</button>
-        <button type="button" class="avatar" data-avatar="girl" role="radio" aria-checked="false"><canvas width="120" height="150"></canvas>Girl</button>
+        <button type="button" class="avatar on" data-avatar="boy" role="radio" aria-checked="true"><canvas class="px" width="48" height="60"></canvas>Boy</button>
+        <button type="button" class="avatar" data-avatar="girl" role="radio" aria-checked="false"><canvas class="px" width="48" height="60"></canvas>Girl</button>
       </div>
       <label>My name
         <input id="cName" maxlength="16" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="letters or numbers">
@@ -421,7 +324,7 @@ canvas#fx { z-index: 50; pointer-events: none; }
   <section id="admin" class="screen">
     <div class="thead">
       <button class="btn ghost" data-go="menu" aria-label="Back to menu">Back</button>
-      <h2>Teacher</h2>
+      <h2>Voices</h2>
       <button class="btn ghost hidden" id="tLock">Lock</button>
     </div>
     <div class="tscroll scroll" id="tGate">
@@ -433,12 +336,9 @@ canvas#fx { z-index: 50; pointer-events: none; }
       </form>
     </div>
     <div class="tscroll scroll hidden" id="tMain">
-      <form class="addrow" id="addForm" autocomplete="off">
-        <input id="addId" maxlength="16" placeholder="child's name" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off">
-        <button class="btn green" type="submit">Add</button>
-      </form>
-      <p class="msg" id="addMsg" role="alert" style="margin:-.4rem 0 0"></p>
-      <div id="tList" style="display:flex;flex-direction:column;gap:.9rem"></div>
+      <p class="note">Record your voice. Children hear it in the game as soon as you save it.</p>
+      <div class="tabs" id="tabs"></div>
+      <div id="clips"></div>
     </div>
   </section>
 
@@ -447,81 +347,67 @@ canvas#fx { z-index: 50; pointer-events: none; }
     <svg class="star" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 L62 36 L94 38 L69 58 L77 90 L50 72 L23 90 L31 58 L6 38 L38 36 Z" fill="#FFD84D" stroke="#E8A317" stroke-width="5" stroke-linejoin="round"/></svg>
     <h2 id="doneTitle">Level complete!</h2>
     <p id="doneSub">Well done!</p>
-    <button class="btn big sun" id="doneBtn" style="max-width:20rem">Back to menu</button>
+    <button class="btn big green" id="nextBtn" style="max-width:20rem">Keep running!</button>
+    <button class="btn big ghost" id="doneBtn" style="max-width:20rem">Menu</button>
   </section>
 
   <div id="card"><div class="box">
-    <svg class="face hidden" id="cardFace" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#FFD84D" stroke="#E8A317" stroke-width="4"/><circle cx="35" cy="42" r="6" fill="#2B2A4C"/><circle cx="65" cy="42" r="6" fill="#2B2A4C"/><path d="M30 60 Q50 82 70 60" fill="none" stroke="#2B2A4C" stroke-width="6" stroke-linecap="round"/></svg>
-    <h2 id="cardTitle"></h2><p id="cardSub"></p>
-    <div id="cardBig" class="hidden"></div><p id="cardNote" class="hidden"></p>
-    <button class="btn big green hidden" id="cardBtn">Go!</button>
+    <svg class="face" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#FFD84D" stroke="#E8A317" stroke-width="4"/><circle cx="35" cy="42" r="6" fill="#2B2A4C"/><circle cx="65" cy="42" r="6" fill="#2B2A4C"/><path d="M30 60 Q50 82 70 60" fill="none" stroke="#2B2A4C" stroke-width="6" stroke-linecap="round"/></svg>
+    <h2>Caught you!</h2><p>Let's try again!</p>
+    <button class="btn big green" id="cardBtn">Run again!</button>
   </div></div>
 
   <button class="roundbtn" id="homeBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 L12 3 L21 11 M6 9.5 V21 H18 V9.5"/></svg></button>
-  <button class="roundbtn" id="muteBtn" aria-label="Sound on or off"></button>
+  <button class="roundbtn" id="muteBtn" aria-label="Music on or off"></button>
   <div id="toast" role="status"></div>
   <canvas id="fx"></canvas>
 </div>
 
 <script src="engine.js"></script>
 <script src="glyphs.js"></script>
-<script src="art.js"></script>
-<script>
-"use strict";
+<script type="module">
+import { createWorld } from "./world.js";
+import { tidy, toWav } from "./clip.mjs";
 /* ============================================================================
    Project Khel: front end.
 
    Sections
-     1. Settings                 (SECONDS_PER_BOOK and friends are here)
+     1. Settings
      2. Helpers
-     3. Glyphs                   the letters are drawn as thick strokes, so they
-                                 look the same on every phone (single-storey a, g)
-     4. Campus art + boy + book  PLACEHOLDER ART, kept in one module (Art)
-     5. Audio                    Web Audio chimes, speech
-     6. Particles                confetti and sparkles
-     7. API and account
-     8. World (canvas loop)
-     9. HUD and overlays
-    10. Game controller          uses KhelEngine for all the rules
-    11. Menu, create user, login
-    12. Teacher page
-    13. Boot
+     3. Audio                    effects and music (Web Audio), and the voice
+     4. Particles                confetti and sparkles
+     5. API and account
+     6. HUD and banner
+     7. Game controller          uses KhelEngine for all the rules, world.js to draw
+     8. Menu, create user, login
+     9. Voices page              the teacher records what children hear
+    10. Boot
    ========================================================================== */
 (function () {
 const E = window.KhelEngine;
 
 /* ------------------------------------------------------------- 1. Settings */
-const SECONDS_PER_BOOK = 7;   // from "question resolved" to reaching the next book
-const SCROLL_SPEED = 140;     // logical px per second. Constant, so the book starts SCROLL_SPEED x 7 px away.
-const RUNNER_X = 0.25;        // the runner stands at 25% of the screen width
-const STOP_GAP = 44;          // the book's left edge stops this far in front of the runner
-const SPEED_STEP = 0.06;      // each harder difficulty runs 6% faster (top speed stays slow enough to jump in time)
-const CHASE = [-118, -86, -56, -30]; // teacher's x behind the runner after 0, 1, 2 and 3 (caught) wrong answers in a row
-const CLUE_AFTER = 15;        // seconds at a book before a picture clue runs by (and again every 15 s)
-// (VH, GROUND_Y, FEET_Y, BOOK_H and BOOK_COLORS come from art.js, see section 3)
+const BASE_SPEED = 8;          // rows per second on the first road, while running to the next kerb
+const SPEED_STEP = .05;        // each later stage is this much faster...
+const STREAK_SPEED = .04;      // ...and so is each right answer in a row (up to 8)
+const CHASE_SPEED = 1.1;       // everything is faster with a teacher behind you
+const ANSWER_SECONDS = 9;      // waiting this long counts as a miss
+const CREEP = 2;               // rows the view moves on in that time, so the runner slides down the screen
+const REPEAT_AFTER = 4.5;      // seconds before the question is said again
+const GAPS = [4, 3, 2, .9]; // rows between runner and teacher after 0, 1, 2 and 3 (caught) misses in a row
+const RIGHT_PAUSE = 220;       // milliseconds before the next question (after a wrong answer: when the runner is back on the kerb)
 
 /* -------------------------------------------------------------- 2. Helpers */
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
-const easeInOut = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode: ignore */ } },
   del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
 };
-const randId = (n) => { const a = "abcdefghijkmnpqrstuvwxyz23456789"; let s = ""; for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
-function rr(ctx, x, y, w, h, r) { // rounded rectangle path
-  r = Math.min(r, w / 2, h / 2);
-  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-}
-function seeded(seed) { // small deterministic random, so the art is identical every run
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
 const app = $("#app");
 let toastTimer = 0;
 function toast(msg) {
@@ -529,14 +415,8 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2800);
 }
 
-/* ---------------------------------------------- 3. Glyphs and art (own files) */
-// glyphs.js draws letters and words as thick strokes (single-storey a and g on every phone).
-// art.js holds ALL the scenery, the boy and the book: placeholder art, one scene per level.
-const Glyphs = window.KhelGlyphs, Art = window.KhelArt;
-const { VH, GROUND_Y, FEET_Y, BOOK_H, BOOK_COLORS, bookWidth } = Art;
-
-/* ---------------------------------------------------------------- 5. Audio */
-/* Every sound is synthesised with the Web Audio API. No audio files. */
+/* ---------------------------------------------------------------- 3. Audio */
+/* Effects and music are synthesised. The voice is the teacher's recording, or the default clip in voices/ where there is none. */
 const Sfx = (() => {
   let ctx = null, master = null, muted = store.get("khel_muted") === "1", speechUnlocked = false;
   function unlock() { // must run inside a tap: phones keep audio locked until then
@@ -566,7 +446,8 @@ const Sfx = (() => {
   const PENTA = [523.25, 587.33, 659.25, 783.99, 880.0]; // C5 D5 E5 G5 A5: each streak step is higher
 
   // ---- background music: a bouncy 8-bar loop over C-G-Am-F, synthesised, scheduled a little ahead
-  const STEP = 60 / 128 / 2; // eighth notes at 128 beats a minute
+  const beat = (bpm) => 60 / bpm / 2; // length of an eighth note
+  let STEP = beat(132);
   const MELODY = [ // MIDI notes, null = rest; 8 bars of 8 eighths. The 2nd half answers the 1st.
     76, null, 79, 76, 72, null, 74, 76,   74, null, 71, 74, 79, null, 74, null,
     72, null, 69, 72, 76, null, 74, 72,   69, null, 72, 69, 67, null, null, null,
@@ -576,7 +457,7 @@ const Sfx = (() => {
   const BASS = [48, 43, 45, 41]; // C2-ish roots of C, G, Am, F, one chord per bar
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   let musicWanted = false, musicOn = false, musicGain = null, nextT = 0, step = 0, musicTimer = 0, noiseBuf = null, ducked = false;
-  const MUSIC_VOL = .55, DUCK_VOL = .08;
+  const MUSIC_VOL = .45, DUCK_VOL = .12;
   function mnote(t, freq, dur, type, gain) {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.value = freq;
@@ -621,23 +502,27 @@ const Sfx = (() => {
   return {
     unlock() { unlock(); applyMusic(); },
     get muted() { return muted; },
-    setMuted(m) { muted = m; store.set("khel_muted", m ? "1" : "0"); applyMusic(); if (m && "speechSynthesis" in window) try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } },
+    get ctx() { return ctx; },
+    chase(on) { STEP = beat(on ? 168 : 132); }, // the music hurries when the teacher is behind you
+    /** Turns off music and effects. The voice stays on: without it there is no question to answer. */
+    setMuted(m) { muted = m; store.set("khel_muted", m ? "1" : "0"); applyMusic(); },
     music(on) { musicWanted = on; applyMusic(); },
-    /** Turn the music right down while a child is at a book, so the teacher hears the child. */
-    duck(on) { ducked = on; if (musicGain) musicGain.gain.setTargetAtTime(on ? DUCK_VOL : MUSIC_VOL, ctx.currentTime, .25); },
-    chime(n) { const f = PENTA[clamp(n, 1, 5) - 1]; tone(f, 0, .55, { gain: .28 }); tone(f * 2, 0, .35, { gain: .07 }); tone(f * 1.5, .06, .4, { gain: .06, type: "triangle" }); },
+    /** Turn the music down while the voice speaks. */
+    duck(on) { ducked = on; if (musicGain) musicGain.gain.setTargetAtTime(on ? DUCK_VOL : MUSIC_VOL, ctx.currentTime, .08); },
+    chime(n) { const f = PENTA[clamp(n, 1, 5) - 1]; tone(f, 0, .08, { type: "square", gain: .07 }); tone(f * 1.5, .06, .16, { type: "square", gain: .07 }); },
     fanfare() {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * .12, .35, { type: "triangle", gain: .22 }));
       [659.25, 783.99, 1046.5].forEach((f) => tone(f, .5, 1.0, { type: "triangle", gain: .14 }));
       tone(1568, .62, .5, { gain: .08 }); tone(2093, .74, .5, { gain: .06 });
     },
     gentle() { tone(294, 0, .45, { gain: .2, lowpass: 700, slideTo: 247 }); tone(220, .2, .6, { gain: .16, lowpass: 600, slideTo: 196 }); }, // soft, low, no buzzer
-    jump() { tone(392, 0, .2, { type: "triangle", gain: .12, slideTo: 700 }); },
-    bump() { tone(170, 0, .25, { gain: .16, lowpass: 500, slideTo: 130 }); },
-    coin(n) { const k = 1 + Math.min(n, 7) * .07; tone(1318 * k, 0, .09, { type: "square", gain: .06 }); tone(1760 * k, .07, .22, { type: "square", gain: .06 }); tone(2637 * k, .07, .3, { gain: .04 }); }, // "ding!", a little higher in a row
-    warn() { tone(880, 0, .12, { type: "triangle", gain: .1 }); tone(1175, .13, .16, { type: "triangle", gain: .1 }); }, // "look out!"
+    nearMiss() { // beep beep! ...and a soft thump as the runner lands
+      [0, .16].forEach((t) => { tone(392, t, .12, { type: "square", gain: .05, lowpass: 1500 }); tone(494, t, .12, { type: "square", gain: .05, lowpass: 1500 }); });
+      tone(170, .5, .25, { type: "square", gain: .1, lowpass: 600, slideTo: 90 });
+    },
+    whistle() { [0, .22, .44].forEach((t) => { tone(2100, t, .16, { type: "square", gain: .05 }); tone(2230, t, .16, { type: "square", gain: .05 }); }); }, // the teacher!
     speak(text, slow) { // slow: stretch a single sound (aaa, mmm) instead of clipping it
-      if (muted || !("speechSynthesis" in window)) return;
+      if (!("speechSynthesis" in window)) return;
       try {
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text); u.rate = slow ? .5 : .78; u.pitch = 1; u.volume = 1;
@@ -648,13 +533,45 @@ const Sfx = (() => {
   };
 })();
 
-/* ---------------------------------------------------------- 6. Particles */
+/** What the child listens to. */
+const Voice = {
+  saved: {}, clips: new Map(), turn: 0, source: null, quiet: 0,
+  /** Which recordings exist. Asked at every Play, so a new recording is heard straight away. */
+  async refresh() { try { const r = await api("GET", "/api/voices"); if (r.ok) this.saved = r.data.voices || {}; } catch (e) { /* offline: use what we have */ } },
+  /** The teacher's recording for `id`, else the default clip, decoded; null if it cannot be loaded. */
+  get(id) {
+    if (!Sfx.ctx) return Promise.resolve(null);
+    const key = this.saved[id] ? "/api/voices/" + id + "?v=" + this.saved[id] : "/voices/" + id + ".mp3";
+    if (!this.clips.has(key)) this.clips.set(key, fetch(key)
+      .then((r) => { if (!r.ok) throw new Error("no clip"); return r.arrayBuffer(); }).then((b) => Sfx.ctx.decodeAudioData(b))
+      .catch(() => { this.clips.delete(key); return null; })); // try again next time
+    return this.clips.get(key);
+  },
+  play(buffer) {
+    this.stop();
+    const s = this.source = Sfx.ctx.createBufferSource(); s.buffer = buffer; s.connect(Sfx.ctx.destination); s.start();
+    this.duck(buffer.duration * 1000);
+  },
+  duck(ms) { Sfx.duck(true); clearTimeout(this.quiet); this.quiet = setTimeout(() => Sfx.duck(false), ms + 150); },
+  async say(item) {
+    this.stop(); const turn = this.turn;
+    const clip = await Promise.race([this.get(item.voice), sleep(1500)]); // slow connection: the phone's voice this once, while the clip keeps loading
+    if (turn !== this.turn) return; // the next question is already here
+    if (clip) this.play(clip); else { Sfx.speak(item.heard, item.slow); this.duck(900); }
+  },
+  stop() {
+    this.turn++;
+    if (this.source) { try { this.source.stop(); } catch (e) { /* already over */ } this.source = null; }
+    try { speechSynthesis.cancel(); } catch (e) { /* no speech */ }
+  },
+};
+
+/* ---------------------------------------------------------- 4. Particles */
 const Fx = (() => {
   const cv = $("#fx"), ctx = cv.getContext("2d");
   let parts = [], running = false, last = 0, W = 390, H = 844, dpr = 1;
   const COLORS = ["#FF6B5B", "#FFC93C", "#2EB872", "#3B82F6", "#8E5CF7", "#FF8FB1", "#14B8C4"];
   function resize(w, h, d) { W = w; H = h; dpr = d; cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
-  function star(c, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const rad = i % 2 ? r * .45 : r, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); } c.closePath(); c.fill(); }
   function loop(ts) {
     const dt = Math.min(.05, (ts - last) / 1000); last = ts;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
@@ -662,7 +579,7 @@ const Fx = (() => {
     for (const p of parts) {
       p.vy += p.g * dt; p.vx *= 1 - p.drag * dt; p.vy *= 1 - p.drag * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.life -= dt;
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = clamp(p.life * 2, 0, 1); ctx.fillStyle = p.c;
-      if (p.kind === "star") star(ctx, p.s); else ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .66);
+      ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s);
       ctx.restore();
     }
     if (parts.length) requestAnimationFrame(loop); else { running = false; ctx.clearRect(0, 0, W, H); }
@@ -673,28 +590,29 @@ const Fx = (() => {
     clear() { parts = []; },
     confetti() { // the big celebration
       const list = [];
-      for (let i = 0; i < 150; i++) list.push({ kind: i % 5 === 0 ? "star" : "rect", x: Math.random() * W, y: -20 - Math.random() * 260, vx: (Math.random() - .5) * 120, vy: 80 + Math.random() * 220, g: 220, drag: .2, rot: Math.random() * 6, vr: (Math.random() - .5) * 10, s: 7 + Math.random() * 8, c: COLORS[i % COLORS.length], life: 3.2 + Math.random() * 1.5 });
+      for (let i = 0; i < 150; i++) list.push({ x: Math.random() * W, y: -20 - Math.random() * 260, vx: (Math.random() - .5) * 120, vy: 80 + Math.random() * 220, g: 220, drag: .2, rot: Math.random() * 6, vr: (Math.random() - .5) * 10, s: 7 + Math.random() * 8, c: COLORS[i % COLORS.length], life: 3.2 + Math.random() * 1.5 });
       add(list);
     },
-    burst(x, y, n) { // a small ring of stars
+    burst(x, y, n) { // a small ring of sparkles
       const list = [];
-      for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + Math.random() * .3, v = 120 + Math.random() * 160; list.push({ kind: "star", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 120, drag: 2.2, rot: 0, vr: (Math.random() - .5) * 6, s: 7 + Math.random() * 6, c: i % 2 ? "#FFC93C" : "#FFE98A", life: .9 + Math.random() * .3 }); }
+      for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + Math.random() * .3, v = 120 + Math.random() * 160; list.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 120, drag: 2.2, rot: 0, vr: (Math.random() - .5) * 6, s: 7 + Math.random() * 6, c: i % 2 ? "#FFC93C" : "#FFE98A", life: .9 + Math.random() * .3 }); }
       add(list);
     },
   };
 })();
 
-/* -------------------------------------------------- 7. API and the account */
+/* -------------------------------------------------- 5. API and the account */
 function NetErr() { const e = new Error("network"); e.network = true; return e; }
 async function api(method, path, body, opts) {
   opts = opts || {};
   const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), opts.timeout || 6000);
   const headers = {};
-  if (body) headers["Content-Type"] = "application/json";
+  const file = body instanceof Blob;
+  if (body) headers["Content-Type"] = file ? body.type : "application/json";
   if (opts.admin !== undefined) headers["X-Admin-Password"] = opts.admin;
   else if (Auth.token) headers.Authorization = "Bearer " + Auth.token;
   try {
-    const r = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: ctrl.signal, cache: "no-store" });
+    const r = await fetch(path, { method, headers, body: file ? body : body ? JSON.stringify(body) : undefined, signal: ctrl.signal, cache: "no-store" });
     let data = {}; try { data = await r.json(); } catch (e) { /* empty body */ }
     return { ok: r.ok, status: r.status, data };
   } catch (e) { throw NetErr(); } finally { clearTimeout(to); }
@@ -710,7 +628,7 @@ const Auth = {
   get loggedIn() { return !!(this.token && this.user); },
 };
 
-/** Progress is saved after every verdict. If the Wi-Fi drops it keeps retrying in the background. */
+/** Progress is saved after every answer. If the Wi-Fi drops it keeps retrying in the background. */
 const Sync = {
   pending: null, running: false,
   save(progress) {
@@ -732,518 +650,201 @@ const Sync = {
     this.running = false;
   },
 };
-/** Tell the server a verdict was received (it then forgets it). Retries until it gets through. */
-const Ack = {
-  list: new Set(), running: false,
-  send(cpId) { this.list.add(cpId); if (!this.running) this.run(); },
-  async run() {
-    this.running = true;
-    while (this.list.size) {
-      for (const id of Array.from(this.list)) {
-        try { const r = await api("POST", "/api/checkpoint/ack", { cpId: id }); if (r.ok || r.status === 401) this.list.delete(id); }
-        catch (e) { /* try again below */ }
-      }
-      if (this.list.size) await sleep(2000);
-    }
-    this.running = false;
-  },
-};
-
-/* --------------------------------------------------- 8. World (canvas loop) */
-const view = { cw: 390, ch: 844, dpr: 1, k: 1, vw: 390 };
-const world = {
-  scroll: 0, tRun: 0, animT: 0, openP: 0, cheerT: 0, anim: null,
-  speed: SCROLL_SPEED,          // this run's speed (faster in harder difficulties)
-  jumpY: 0, vy: 0,              // the boy's jump
-  stumbleT: 0,                  // seconds of stumbling left
-  bumpT: 0,                     // after hitting an obstacle the teacher lunges a little closer for a moment
-  teacherX: CHASE[0],           // drawn position, eases toward CHASE[Game.chase]
-  obstacles: [],                // [{ t: seconds into the run when it reaches the boy, hit, done }]
-  coins: [],                    // [{ t, h: height above the ground, got, seed }] placed in arcs over obstacles and short ground rows
-};
-const JUMP_V = 650, GRAVITY = 1400, STUMBLE = .7; // airtime about 0.9 s, peak about 150 px: lots of room
-const JUMP_BUFFER = .3;                              // a tap up to 0.3 s before landing jumps again on landing
-let tapHintOn = false;
-const canvas = $("#world"), wctx = canvas.getContext("2d");
-let rafId = 0, lastTs = 0, loopOn = false;
-
-function resize() {
-  const r = app.getBoundingClientRect();
-  view.cw = Math.max(240, r.width); view.ch = Math.max(360, r.height);
-  view.dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.round(view.cw * view.dpr); canvas.height = Math.round(view.ch * view.dpr);
-  view.k = canvas.height / VH; view.vw = canvas.width / view.k;
-  document.documentElement.style.fontSize = (16 * clamp(view.cw / 390, .8, 1.35)).toFixed(2) + "px";
-  Art.build(view.k, view.vw);
-  Fx.resize(view.cw, view.ch, view.dpr);
-  fitQuestion();
-}
-
-const runnerX = () => view.vw * RUNNER_X;
-/** Centre of a book of width w. Constant speed: it is speed x (seconds left) away from where it stops. */
-const bookX = (w) => runnerX() + STOP_GAP + w / 2 + world.speed * (SECONDS_PER_BOOK - world.tRun);
-const obstacleX = (o) => runnerX() + world.speed * (o.t - world.tRun);
-const coinX = (c) => runnerX() + world.speed * (c.t - world.tRun);
-function collectCoin(c) {
-  c.got = true; Game.coins++;
-  const now = performance.now(); Game.combo = now - Game.lastCoin < 1200 ? Game.combo + 1 : 0; Game.lastCoin = now;
-  Sfx.coin(Game.combo); HUD.coins(Game.coins, true);
-  Fx.burst(coinX(c) * (view.cw / view.vw), (FEET_Y - c.h) * (view.ch / VH), 9);
-}
-/** Speed for the current difficulty: 1st difficulty of Level 1 is the base, each later one a little faster. */
-function speedFor(S) {
-  const step = S.levels.slice(0, S.levelIndex).reduce((n, l) => n + l.difficulties.length, 0) + S.diffIndex;
-  return SCROLL_SPEED * (1 + SPEED_STEP * step);
-}
-function jump() {
-  if (Game.phase !== "running" || world.stumbleT > 0) return;
-  if (world.jumpY > 0) { world.jumpQueued = JUMP_BUFFER; return; } // too early: remember it
-  world.vy = JUMP_V; world.jumpY = .01; Sfx.jump();
-}
-function stumble() { world.stumbleT = STUMBLE; world.jumpY = 0; world.vy = 0; }
-const chaseTarget = () => CHASE[Math.min(Game.chase, 3)] + (world.bumpT > 0 ? 18 : 0);
-
-function update(dt) {
-  world.animT += dt;
-  if (world.cheerT > 0) world.cheerT -= dt;
-  if (world.stumbleT > 0) world.stumbleT -= dt;
-  if (world.bumpT > 0) world.bumpT -= dt;
-  if (world.jumpQueued > 0) world.jumpQueued -= dt;
-  if (world.jumpY > 0) {
-    world.vy -= GRAVITY * dt; world.jumpY = Math.max(0, world.jumpY + world.vy * dt);
-    if (world.jumpY === 0 && world.jumpQueued > 0) { world.jumpQueued = 0; jump(); }
-  }
-  world.teacherX += (chaseTarget() - world.teacherX) * Math.min(1, dt * 3);
-  if (world.anim) { // eased 0..1 animation of the book opening or closing
-    const a = world.anim; a.t += dt * 1000; // dur is in milliseconds
-    const p = clamp(a.t / a.dur, 0, 1);
-    world.openP = lerp(a.from, a.to, p);
-    if (p >= 1) { world.anim = null; a.done(); }
-  }
-  switch (Game.phase) {
-    case "demo": world.scroll += SCROLL_SPEED * .55 * dt; break;
-    case "running":
-      world.scroll += world.speed * dt; world.tRun += dt;
-      for (const o of world.obstacles) { // hit or cleared? (only the timing matters, not pixels)
-        if (o.done) continue;
-        const ox = obstacleX(o);
-        if (ox < runnerX() - 26) { o.done = true; if (!o.hit) Game.cleared++; }
-        else if (!o.hit && Math.abs(ox - runnerX()) < 30 && world.jumpY < Art.OBSTACLE_H) { o.hit = true; stumble(); world.bumpT = 1.4; Sfx.bump(); }
-        if (!o.seen && ox < view.vw + 20) { o.seen = true; Sfx.warn(); }
-      }
-      for (const c of world.coins) { // collect: close enough sideways, and near the body's height (so arcs need a jump)
-        if (c.got) continue;
-        if (Math.abs(coinX(c) - runnerX()) < 26 && Math.abs(c.h - 55 - world.jumpY) < 38) collectCoin(c);
-      }
-      if (world.tRun >= SECONDS_PER_BOOK) { world.tRun = SECONDS_PER_BOOK; Game.phase = "arrived"; if (Game.onArrive) Game.onArrive(); }
-      break;
-    default: break; // everything else: the world is stopped
-  }
-  // "Tap to jump!" until the child has cleared two obstacles
-  const hint = Game.phase === "running" && Game.cleared < 2 && world.obstacles.some((o) => !o.done && obstacleX(o) < view.vw);
-  if (hint !== tapHintOn) { tapHintOn = hint; $("#tapHint").classList.toggle("hidden", !hint); }
-}
-
-function render() {
-  const ctx = wctx;
-  ctx.setTransform(view.k, 0, 0, view.k, 0, 0);
-  Art.backdrop(ctx, world.scroll);
-  Art.ambient(ctx, world.animT);
-  if (Game.phase === "running") for (const o of world.obstacles) {
-    const ox = obstacleX(o);
-    if (ox > -60 && ox < view.vw + 60) { Art.obstacle(ctx, ox, o.kind); if (!o.done && !o.hit && ox > runnerX() + 20) Art.warn(ctx, ox, world.animT); }
-  }
-  if (Game.phase === "running") for (const c of world.coins) {
-    if (c.got) continue;
-    const cx = coinX(c); if (cx > -30 && cx < view.vw + 30) Art.coin(ctx, cx, FEET_Y - c.h, world.animT, c.seed);
-  }
-  const moving = Game.phase === "running" || Game.phase === "demo";
-  const legT = .12 * SCROLL_SPEED / (Game.phase === "demo" ? SCROLL_SPEED : world.speed); // faster legs when running faster
-  const teacherMoving = moving || Math.abs(chaseTarget() - world.teacherX) > 4; // she runs while closing in, even when the world stops
-  Art.teacher(ctx, runnerX() + world.teacherX, Game.caught ? "cheer" : teacherMoving ? "run" : "idle", world.animT + .05, { frame: legT });
-  const stumbling = world.stumbleT > 0;
-  const mode = stumbling ? "stumble" : world.cheerT > 0 ? "cheer" : moving ? "run" : "idle";
-  if (mode === "run" && world.jumpY === 0) { // little dust puffs kicked up behind the runner's feet
-    for (let i = 0; i < 3; i++) {
-      const p = (world.animT * 3 + i / 3) % 1;
-      ctx.fillStyle = `rgba(255,255,255,${(.45 * (1 - p)).toFixed(2)})`;
-      ctx.beginPath(); ctx.arc(runnerX() - 14 - p * 30, FEET_Y - 2 - p * 9, 3 + p * 5, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-  const look = Auth.user && Auth.user.avatar === "girl" ? "girl" : "boy";
-  Art.boy(ctx, runnerX(), mode, world.animT, { look, frame: legT, lift: world.jumpY, tilt: stumbling ? .5 * Math.sin(Math.PI * world.stumbleT / STUMBLE) : 0 });
-  const b = Game.book;
-  if (b) {
-    const bx = bookX(b.w);
-    if (bx < view.vw + b.w) {
-      const p = world.openP;
-      ctx.save();
-      if (p > 0) { // zoom the book up to fill the screen, then swing the cover open
-        const e = easeInOut(clamp(p / .6, 0, 1));
-        const by = FEET_Y - BOOK_H / 2;
-        const S = Math.max(view.vw / b.w, VH / BOOK_H) * 1.05;
-        ctx.translate(lerp(bx, view.vw / 2, e), lerp(by, VH / 2, e)); ctx.scale(lerp(1, S, e), lerp(1, S, e)); ctx.translate(-bx, -by);
-      }
-      Art.book(ctx, bx, b.label, b.color, p > .6 ? (p - .6) / .4 : 0, b.sound);
-      ctx.restore();
-    }
-  }
-  Art.foreground(ctx, world.scroll);
-}
-
-function frame(ts) {
-  if (!loopOn) return;
-  const dt = Math.min(.05, (ts - lastTs) / 1000 || 0); lastTs = ts;
-  update(dt); render();
-  rafId = requestAnimationFrame(frame);
-}
-function startLoop() { if (loopOn) return; loopOn = true; lastTs = performance.now(); rafId = requestAnimationFrame(frame); }
-function stopLoop() { loopOn = false; cancelAnimationFrame(rafId); }
-/** Animate world.openP from a to b. Resolves when finished. */
-function animateOpen(from, to, dur) { return new Promise((done) => { world.anim = { from, to, t: 0, dur, done }; }); }
-
-/* ------------------------------------------------------ 9. HUD and overlays */
+/* ------------------------------------------------------- 6. HUD and banner */
 const HUD = {
-  meter(n, popLast) {
-    $$("#meter i").forEach((s, i) => {
-      s.classList.remove("drain");
-      s.classList.toggle("on", i < n);
-      s.classList.remove("pop");
-      if (popLast && i === n - 1) { void s.getBoundingClientRect(); s.classList.add("pop"); }
-    });
+  /** The journey bar: this many steps done. */
+  journey(n) { $$("#meter i").forEach((s, i) => s.classList.toggle("on", i < n)); },
+  places(chase) {
+    app.classList.toggle("chase", chase);
+    $("#placeA").textContent = chase ? "Ashoka" : "Asawarpur"; $("#placeB").textContent = chase ? "Get away!" : "Ashoka";
   },
   coins(n, pop) {
     $("#coinN").textContent = n;
     if (pop) { const c = $("#coins"); c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); }
   },
-  drain() { $$("#meter i.on").forEach((s, i) => { s.style.transitionDelay = (i * .08) + "s"; s.classList.add("drain"); s.classList.remove("on"); setTimeout(() => { s.style.transitionDelay = ""; s.classList.remove("drain"); }, 1300); }); },
 };
-
-const Dots = { timer: 0, n: 1,
-  paint() { $$("#dots i").forEach((d, i) => { d.style.visibility = i < this.n ? "visible" : "hidden"; }); }, // . .. ... .... .....
-  start() { this.stop(); $("#dots").classList.remove("off"); this.n = 1; this.paint(); this.timer = setInterval(() => { this.n = this.n % 5 + 1; this.paint(); }, 500); },
-  stop() { clearInterval(this.timer); this.timer = 0; },
-  hide() { this.stop(); $("#dots").classList.add("off"); },
-};
-
-let questionText = "";
-function fitQuestion() {
-  const g = $("#qglyph");
-  if (!questionText) { g.innerHTML = ""; return; }
-  const sound = !$("#soundCue").classList.contains("hidden"); // leave room for the caption and the sound cue
-  g.innerHTML = Glyphs.svg(questionText, view.cw * .9, view.ch * (sound ? .38 : .44), true); // written stroke by stroke
+function banner(text, alarm) {
+  const b = $("#banner"); b.className = ""; b.textContent = text; void b.offsetWidth; // restart the animation
+  b.className = alarm ? "go alarm" : "go";
 }
-/** The picture clue (🍎 for a, 🐎 for h...). Round things roll, everything else hops. */
-const ROLLERS = ["🍎", "⚽", "🍊", "🥚", "🥜", "🔴"];
-const Clue = {
-  show(emoji) {
-    const c = $("#clue");
-    c.className = ""; $("span", c).textContent = emoji; void c.offsetWidth; // restart the animation
-    c.className = "go " + (ROLLERS.includes(emoji) ? "roll" : "hop");
-  },
-  hide() { $("#clue").className = ""; },
-};
-function showQuestion(item, sound) {
-  $("#listenBox").classList.add("hidden"); $("#question").classList.remove("listening"); $("#qglyph").classList.remove("hidden"); $("#choices").innerHTML = "";
-  questionText = item.display;
-  $("#qcaption").classList.remove("show"); $("#qcaption").textContent = "";
-  // sound stages: "say the SOUND", with the picture word, so children don't just say the letter's name
-  $("#soundCue").classList.toggle("hidden", !(sound && item.clue));
-  if (sound) { $("#soundCue .pic").textContent = item.clue; $("#soundCue .word").textContent = item.example; }
-  caption(sayPrompt(item, Game.state), "cue"); // written instruction: Say this letter! / Say the sound! / Say this word!
-  fitQuestion();
-  $("#qglyph").classList.remove("bounce");
-  $("#question").classList.add("show"); app.classList.add("at-book"); Sfx.duck(true);
-}
-function hideQuestion() { $("#question").classList.remove("show"); app.classList.remove("at-book"); Sfx.duck(false); }
-function caption(text, soft) { const c = $("#qcaption"); c.textContent = text; c.classList.toggle("soft", soft === true); c.classList.toggle("cue", soft === "cue"); c.classList.toggle("show", !!text); }
-function glyphCenter() {
-  const r = ($("#listenBox").classList.contains("hidden") ? $("#qglyph") : $("#choices")).getBoundingClientRect(), a = app.getBoundingClientRect();
-  return { x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height / 2 };
+/** Text drawn in big pixels, `size` rem per pixel. */
+function pixelText(text, color, size) {
+  const c = Glyphs.pixel(text, color); c.className = "px"; c.style.width = c.width * size + "rem"; c.style.height = c.height * size + "rem";
+  return c;
 }
 
-/** A pop-up card. With `button` it waits for a tap, otherwise it closes by itself after `ms`. */
-function showCard(o) {
-  return new Promise((resolve) => {
-    $("#cardTitle").textContent = o.title; $("#cardSub").textContent = o.sub || "";
-    $("#cardFace").classList.toggle("hidden", !o.face);
-    $("#cardBig").classList.toggle("hidden", !o.big); $("#cardNote").classList.toggle("hidden", !o.bigNote);
-    if (o.big) $("#cardBig").innerHTML = Glyphs.svg(o.big, view.cw * .4, view.ch * .16, true); // the letter, written out
-    $("#cardNote").textContent = o.bigNote || "";
-    const btn = $("#cardBtn"); btn.classList.toggle("hidden", !o.button); if (o.button) btn.textContent = o.button;
-    $("#card").classList.add("show");
-    let finished = false;
-    const finish = () => { if (finished) return; finished = true; btn.onclick = null; $("#card").classList.remove("show"); setTimeout(resolve, 280); };
-    Game.cardFinish = finish;
-    if (o.button) btn.onclick = () => { Sfx.unlock(); finish(); };
-    if (o.ms) setTimeout(finish, o.ms);
-  });
-}
-function hideCardNow() { $("#card").classList.remove("show"); }
-
-/* --------------------------------------------------- 10. Game controller */
+/* --------------------------------------------------- 7. Game controller */
 /*
- * All rules come from KhelEngine. This section only decides what to show and when.
- *   title card -> run (7 s) -> book opens -> question + dots, tell the server we are waiting
- *   -> poll for the teacher's verdict -> react -> close the book -> next run
+ * All rules come from KhelEngine. This section only decides what to show and when. The runner waits at
+ * the kerb: a right tap runs across the road to the next kerb (the next letters are already there), a
+ * wrong one steps out, is nearly hit by a car, and stumbles back.
+ *   road (Asawarpur) -> through the gate -> campus, with the teacher chasing -> level complete
  */
+const Glyphs = window.KhelGlyphs;
+let World = null; // made in boot(); stays null on a phone without 3D
 const CANCEL = { cancelled: true };
-const Game = {
-  tok: 0, phase: "demo", state: null, book: null, onArrive: null, cardFinish: null, bookIndex: 0,
-  chase: 0,       // how close the teacher is: wrong answers in a row (3 = caught)
-  caught: false,  // the teacher has just caught the boy (both cheer: it is a game of tag)
-  coins: 0, combo: 0, lastCoin: 0, // coins collected (saved with the child's progress)
-  cleared: 0,     // obstacles jumped this session ("Tap to jump!" shows until 2)
-};
-const check = (tok) => { if (tok !== Game.tok) throw CANCEL; };
+const Game = { tok: 0, state: null, item: null, open: false, t: 0, repeated: false, coins: 0 };
 const wait = (tok, ms) => new Promise((res, rej) => setTimeout(() => (tok === Game.tok ? res() : rej(CANCEL)), ms));
+const chasing = () => !!E.currentDifficulty(Game.state).chase;
 
 function stopGame() {
-  Game.tok++; Game.phase = "demo"; Game.book = null; Game.onArrive = null; Game.chase = 0; Game.caught = false;
-  world.anim = null; world.openP = 0; world.cheerT = 0; world.stumbleT = 0; world.jumpY = 0; world.obstacles = []; world.coins = [];
-  Dots.hide(); Clue.hide(); hideQuestion(); hideCardNow(); Fx.clear(); $("#reconnect").classList.add("hidden");
+  Game.tok++; Game.open = false; Voice.stop(); Sfx.chase(false); Fx.clear();
+  $("#ask").classList.remove("show"); $("#card").classList.remove("show"); $("#banner").className = "";
   app.classList.remove("ingame");
 }
-/** Two obstacles before each book, at random moments in the first 5.5 s of the 7 s run. */
-function placeObstacles() {
-  const t1 = 2.1 + Math.random() * .3, t2 = t1 + 2.4 + Math.random() * .4;
-  const k1 = Math.floor(Math.random() * 3), k2 = (k1 + 1 + Math.floor(Math.random() * 2)) % 3; // two different kinds
-  world.obstacles = [{ t: t1, kind: k1, hit: false, done: false }, { t: t2, kind: k2, hit: false, done: false }];
-  // Coins: an arc over each obstacle (a reward for jumping) and a short row on the ground after each. About 14 a run, never everywhere.
-  const coins = []; let seed = 0;
-  for (const o of world.obstacles) {
-    [[-.42, 75], [-.14, 118], [.14, 118], [.42, 75]].forEach(([dt, h]) => coins.push({ t: o.t + dt, h, got: false, seed: seed++ }));
-    [1.0, 1.3, 1.6].forEach((dt) => { if (o.t + dt < 6.6) coins.push({ t: o.t + dt, h: 55, got: false, seed: seed++ }); });
-  }
-  world.coins = coins;
-}
-function authLost() {
-  stopGame(); Auth.clear(); renderMenu(); showScreen("menu"); toast("Please log in again.");
+/** Later stages are faster, a chase is faster, and right answers in a row are faster still. */
+function setSpeed() {
+  const S = Game.state, stage = S.levelIndex * 2 + S.diffIndex;
+  World.speed = BASE_SPEED * (1 + SPEED_STEP * stage) * (1 + STREAK_SPEED * Math.min(S.streak, 8)) * (chasing() ? CHASE_SPEED : 1);
 }
 
 async function play() {
   Sfx.unlock();
   if (!Auth.loggedIn) return;
+  if (!World) return toast("This phone can't show the game. Try another phone or browser.");
   stopGame();
   const tok = ++Game.tok;
   showScreen("game"); app.classList.add("ingame");
-  $("#acctName").textContent = Auth.user.username;
-  HUD.meter(0);
-  Game.coins = (Auth.user.progress && Auth.user.progress.coins) || 0; Game.combo = 0; Game.lastCoin = 0; HUD.coins(Game.coins);
-  let cp = null;
-  try { // fetch the latest progress, and whether we were waiting at a book when the page closed
-    const r = await api("GET", "/api/me");
-    check(tok);
-    if (r.status === 401) return authLost();
-    if (r.ok) { Auth.applyMe(r.data); cp = r.data.checkpoint; }
-  } catch (e) { if (e === CANCEL) return; /* offline: play on with what we have */ }
-  try { await runGame(tok, cp); }
-  catch (e) { if (e !== CANCEL) { console.error(e); toast("Oops! Please try again."); } }
+  try {
+    const [r] = await Promise.all([api("GET", "/api/me").catch(() => null), Voice.refresh()]); // offline: play on with what we have
+    if (tok !== Game.tok) return;
+    if (r && r.status === 401) { goMenu(); Auth.clear(); renderMenu(); return toast("Please log in again."); }
+    if (r && r.ok) Auth.applyMe(r.data);
+    Game.coins = Auth.user.progress.coins || 0; HUD.coins(Game.coins);
+    Game.state = E.createState(Auth.user.progress);
+    World.setLook(Auth.user.avatar);
+    await startStage(tok);
+  } catch (e) { if (e !== CANCEL) { console.error(e); toast("Oops! Please try again."); } }
 }
 
-/** The book for a question. A listening book hides the answer behind a "?" and carries a speaker. */
-function bookFor(item, S) {
-  const label = item.listen ? "?" : item.display;
-  return { item, label, w: Art.bookWidth(label), color: Game.bookIndex++ % BOOK_COLORS.length, sound: isSound(S) || !!item.listen };
-}
-/** What the screen says (written, not spoken) when a "say it" question appears. */
-const sayPrompt = (item, S) => (isSound(S) ? "Say the sound!" : item.display.length > 1 ? "Say this word!" : "Say this letter!");
-const isSound = (S) => E.currentDifficulty(S).mode === "sound";
-/**
- * Before a sound stage: show and say an example, e.g. "b says buh, like ball", so children know to
- * say the letter's sound, not its name. (Never says the letter's name out loud.)
- */
-async function soundIntro(tok, S) {
-  if (!isSound(S)) return;
-  const pool = E.poolOf(S), it = pool[Math.floor(Math.random() * pool.length)];
-  Sfx.speak(it.spoken, true); // only the example is spoken ("buh, ball"); the instruction is written on the card
-  await showCard({ title: "Say the sound!", sub: "", big: it.display, bigNote: "says “" + it.say + "” like " + it.clue + " " + it.example, button: "OK!" });
-  check(tok);
-}
-async function runGame(tok, cp) {
-  const S = Game.state = E.createState(Auth.user.progress);
-  Art.setTheme(E.currentLevel(S).id);                       // every level has its own scene
-  let resumed = cp ? E.resumeAt(S, cp.attempt, cp.item) : null;
-  HUD.meter(S.streak); Game.chase = S.wrongInARow; world.teacherX = CHASE[Game.chase];
-  if (!resumed) {
-    Game.phase = "intro";
-    await showCard({ title: E.currentLevel(S).name, sub: E.currentDifficulty(S).kid || "", ms: 1900 });
-    check(tok);
-    await soundIntro(tok, S);
-  }
-  for (;;) {
-    let item, cpId;
-    if (resumed) { // the page was reloaded while waiting at a book: sit at the same book again
-      item = resumed; cpId = cp.cpId; resumed = null;
-      Game.book = bookFor(item, S);
-      world.tRun = SECONDS_PER_BOOK; world.openP = 1; Game.phase = "waiting";
-    } else {
-      item = E.nextQuestion(S);
-      cpId = randId(12);
-      Game.book = bookFor(item, S);
-      world.speed = speedFor(S); placeObstacles();
-      world.tRun = 0; world.openP = 0; Game.phase = "running";
-      await new Promise((res) => { Game.onArrive = res; });          // about SECONDS_PER_BOOK seconds of running
-      check(tok);
-      Game.onArrive = null; Game.phase = "opening";
-      await animateOpen(0, 1, 1000);                                  // the book zooms up and opens
-      check(tok);
-      Game.phase = "waiting";
-    }
-    const verdict = item.listen ? await atListening(tok, item) : await atCheckpoint(tok, item, cpId);
-    const outcome = await react(tok, verdict, item, item.listen ? null : cpId);
-    if (outcome === "levelComplete") return;
-  }
-}
-
-/**
- * A "listen and tap" question: the game says it, the child taps the right one of three. The child's own tap is
- * the verdict, so no teacher is needed. The speaker button plays it again.
- */
-function atListening(tok, item) {
-  return new Promise((resolve) => {
-    $("#qglyph").classList.add("hidden"); $("#dots").classList.add("off"); $("#soundCue").classList.add("hidden");
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), words = item.display.length > 1;
-    const box = $("#choices"); box.className = words ? "words" : ""; box.innerHTML = "";
-    for (const c of item.choices) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "choice"; b.dataset.key = c.key; b.setAttribute("aria-label", c.display);
-      b.innerHTML = Glyphs.svg(c.display, words ? rem * 9 : rem * 4, rem * (words ? 3.4 : 4.6), false);
-      b.addEventListener("click", () => {
-        Sfx.unlock(); try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
-        $$(".choice", box).forEach((o) => { o.disabled = true; if (o.dataset.key === item.key) o.classList.add("right"); else if (o === b) o.classList.add("wrong"); });
-        resolve(c.key === item.key ? "correct" : "incorrect");
-      });
-      box.appendChild(b);
-    }
-    $("#listenBox").classList.remove("hidden"); $("#question").classList.add("listening");
-    caption(item.prompt || "Listen and tap!", "cue");
-    $("#question").classList.add("show"); app.classList.add("at-book"); Sfx.duck(true);
-    // The game says it out loud: a letter's name spelled so speech reads it right ("ess") plus the question; a sound once, stretched.
-    const hear = () => Sfx.speak(item.ask, item.slow);
-    $("#replay").onclick = () => { Sfx.unlock(); hear(); };
-    setTimeout(() => { if (tok === Game.tok) hear(); }, 700);
-  });
-}
-
-/** Show only the question and the dots; tell the server we are waiting; poll for the verdict. */
-async function atCheckpoint(tok, item, cpId) {
-  showQuestion(item, isSound(Game.state)); Dots.start();
-  const attempt = E.snapshotAttempt(Game.state);
-  const t0 = Date.now();
-  let registered = false, fails = 0, clues = 0;
-  for (;;) {
-    check(tok);
-    if (item.clue && Date.now() - t0 >= CLUE_AFTER * 1000 * (clues + 1)) { clues++; Clue.show(item.clue); } // stuck: a picture runs by
-    try {
-      if (!registered) {
-        const r = await api("POST", "/api/checkpoint", { cpId, item: item.key, label: item.display, hint: item.hint, attempt });
-        check(tok);
-        if (r.status === 401) { authLost(); throw CANCEL; }
-        if (r.ok) { registered = true; if (r.data.verdict) return r.data.verdict; } else fails++;
-      }
-      if (registered) {
-        const s = await api("GET", "/api/checkpoint/status");
-        check(tok);
-        if (s.status === 401) { authLost(); throw CANCEL; }
-        if (s.ok) {
-          fails = 0; $("#reconnect").classList.add("hidden");
-          if (s.data.cpId !== cpId) registered = false;            // the server forgot us (restart): say it again
-          else if (s.data.verdict) return s.data.verdict;
-        } else fails++;
-      }
-    } catch (e) { if (e === CANCEL) throw e; fails++; }
-    if (fails >= 6) $("#reconnect").classList.remove("hidden"); // quiet, not alarming
-    await wait(tok, 1000);
-  }
-}
-
-const CHEERS = ["Great!", "Yes!", "Super!", "Well done!", "Brilliant!"];
-/** Apply the teacher's verdict with the engine, then play what happened. */
-async function react(tok, verdict, item, cpId) {
+/** Begin the current stage from its start: the Asawarpur sign, or the Ashoka gate. */
+async function startStage(tok) {
   const S = Game.state;
-  Dots.hide(); Clue.hide(); $("#reconnect").classList.add("hidden");
-  const res = E.applyVerdict(S, verdict);
-  Sync.save(Object.assign(E.toProgress(S), { coins: Game.coins })); // save first...
-  if (cpId) Ack.send(cpId);                     // ...then let the server forget the verdict
-  let closed = false;
-  const closeBook = async () => {
-    if (closed) return; closed = true;
-    hideQuestion();
-    await animateOpen(world.openP, 0, 650); check(tok);
-    const bx = bookX(Game.book.w);
-    Fx.burst(bx * (view.cw / view.vw), (FEET_Y - BOOK_H / 2) * (view.ch / VH), 12);
-    Game.book = null;
-    await wait(tok, 250);
-  };
-  let outcome = "continue";
-  for (const ev of res.events) {
-    if (ev.type === "correct") {
-      Sfx.chime(ev.streak); HUD.meter(ev.streak, true); world.cheerT = 1.6;
-      caption(ev.streak >= E.RULES.STREAK_GOAL ? "" : CHEERS[Math.floor(Math.random() * CHEERS.length)]);
-      $("#qglyph").classList.add("bounce");
-      const c = glyphCenter(); Fx.burst(c.x, c.y, 14);
-      await wait(tok, ev.streak >= E.RULES.STREAK_GOAL ? 650 : 1100);
-    } else if (ev.type === "incorrect") {
-      Sfx.gentle(); HUD.drain();
-      caption("Good try!", true);
-      await wait(tok, 400);
-      Sfx.speak(ev.item.spoken, ev.item.slow);               // say the right answer
-      await wait(tok, 1900);                    // ...and keep it on screen for about 2 seconds
-    } else if (ev.type === "difficultyComplete") {
-      Sfx.fanfare(); Fx.confetti(); world.cheerT = 2.2; caption("");
-      await wait(tok, 1800);
-      await closeBook(); check(tok);
-      await showCard({ title: "Super!", sub: "Now: " + (E.currentDifficulty(S).kid || ""), ms: 2800 });
-      check(tok);
-      await soundIntro(tok, S);
-      HUD.meter(0);
-      outcome = "moved";
-    } else if (ev.type === "levelComplete") {
-      Sfx.fanfare(); Fx.confetti(); world.cheerT = 3; caption("");
-      await wait(tok, 2200);
-      hideQuestion(); Game.book = null;
-      $("#doneTitle").textContent = "Level " + ev.level + " complete!";
-      $("#doneSub").textContent = ev.nextLevel ? "Next up: Level " + ev.nextLevel : "You finished every level!";
-      showScreen("done"); app.classList.remove("ingame"); Fx.confetti();
-      Game.phase = "done";
-      return "levelComplete";
-    } else if (ev.type === "repeatStage") { // 3 wrong in a row: the teacher catches up (a friendly game of tag)
-      await closeBook(); check(tok);
-      Game.chase = 3; stumble();
-      await wait(tok, 1100);
-      Game.caught = true; world.cheerT = 1.6; Sfx.chime(1);
-      await wait(tok, 1300);
-      await showCard({ title: "Caught you!", sub: "Let's try again!", face: true, button: "Go!" });
-      check(tok);
-      Game.caught = false; Game.chase = 0; // the teacher drops back and the chase starts again
-      HUD.meter(0);
-      outcome = "repeat";
-    }
-  }
-  await closeBook(); check(tok);
-  if (outcome === "continue") {
-    Game.chase = S.wrongInARow;              // right: the teacher drops back; wrong: one step closer...
-    if (verdict === "incorrect") stumble();  // ...and the boy stumbles as the next run starts
-  } else Game.chase = 0;
-  return outcome;
+  World.reset(chasing() ? "campus" : "road");
+  await beginQuestions(tok, E.currentLevel(S).name + "\n" + E.currentDifficulty(S).kid);
+}
+async function beginQuestions(tok, title) {
+  const S = Game.state, chase = chasing();
+  HUD.places(chase); HUD.journey(0); Sfx.chase(chase); setSpeed();
+  for (const it of E.poolOf(S)) Voice.get(it.voice); // load the recordings before they are needed
+  if (chase) { World.gap = GAPS[0]; Sfx.whistle(); banner("Teacher!\nRUN!", true); await wait(tok, 1300); }
+  banner(title); await wait(tok, 800);
+  ask();
 }
 
-/* ------------------------------------------ 11. Menu, create user, login */
+function ask() {
+  const S = Game.state, item = Game.item = E.nextQuestion(S), box = $("#choices");
+  box.innerHTML = ""; $("#prompt").textContent = item.prompt;
+  for (const c of item.choices) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "choice"; b.dataset.key = c.key; b.setAttribute("aria-label", c.display);
+    b.append(pixelText(c.display, "#2B2A4C", c.display.length > 1 ? .145 : .2));
+    b.addEventListener("click", () => { if (Game.t > .15) answer(c.key); }); // a double tap must not answer the next question
+    box.append(b);
+  }
+  $("#ask").classList.add("show");
+  Game.t = 0; Game.repeated = false; Game.open = true;
+  setSpeed(); Voice.say(item);
+}
+/** Every frame while a question is open: say it again after a while, move the view on as the time runs out, and in a chase let the teacher creep up. */
+function questionTick(dt) {
+  if (!Game.open) return;
+  Game.t += dt;
+  if (!Game.repeated && Game.t > REPEAT_AFTER) { Game.repeated = true; Voice.say(Game.item); }
+  World.creep = CREEP * Game.t / ANSWER_SECONDS;
+  if (chasing()) { const w = Game.state.wrongInARow; World.gap = lerp(GAPS[w], GAPS[w + 1], Game.t / ANSWER_SECONDS); }
+  if (Game.t >= ANSWER_SECONDS) answer(null);
+}
+
+/** The child tapped `key` (null: ran out of time). */
+async function answer(key) {
+  if (!Game.open) return;
+  Game.open = false; World.creep = 0;
+  const tok = Game.tok, S = Game.state, item = Game.item, right = key === item.key, chase = chasing();
+  const { events } = E.applyVerdict(S, right ? "correct" : "incorrect");
+  if (right) Game.coins++;
+  Sync.save(Object.assign(E.toProgress(S), { coins: Game.coins }));
+  for (const b of $$(".choice")) { if (b.dataset.key === item.key) b.classList.add("right"); else if (b.dataset.key === key) b.classList.add("wrong"); }
+  const last = events[events.length - 1];
+  if (right) {
+    Sfx.chime((events[0].streak - 1) % 5 + 1); World.leap(); HUD.coins(Game.coins, true);
+    const p = World.runnerAt(); Fx.burst(p.x, p.y, 12);
+  }
+  HUD.journey(last.type === "difficultyComplete" || last.type === "levelComplete" ? E.RULES.GOAL : S.steps);
+  if (chase) World.gap = right ? GAPS[0] + 1 : GAPS[events[0].wrongInARow];
+  try {
+    if (right) await wait(tok, RIGHT_PAUSE);
+    else {
+      while (World.running) await wait(tok, 30); // answered on the run: reach the kerb first
+      Sfx.nearMiss(); World.trip();
+      while (World.tripping) await wait(tok, 30);
+    }
+    if (last.type === "difficultyComplete") await reachAshoka(tok);
+    else if (last.type === "repeatStage") await caught(tok);
+    else if (last.type === "levelComplete") levelDone(last);
+    else ask();
+  } catch (e) { if (e !== CANCEL) throw e; }
+}
+
+async function reachAshoka(tok) {
+  $("#ask").classList.remove("show"); Voice.stop(); Sfx.fanfare(); Fx.confetti(); banner("Here comes\nAshoka!");
+  World.speed = 12; World.openGate();
+  while (World.running) await wait(tok, 60); // through the gate
+  await beginQuestions(tok, E.currentDifficulty(Game.state).kid);
+}
+/** Three misses in a row: a friendly game of tag, then back to the start of the road. */
+async function caught(tok) {
+  $("#ask").classList.remove("show"); Voice.stop(); Sfx.chase(false);
+  World.mode = "cheer"; Sfx.gentle();
+  await wait(tok, 1100);
+  $("#card").classList.add("show");
+  await new Promise((res) => { $("#cardBtn").onclick = res; });
+  Sfx.unlock(); $("#card").classList.remove("show");
+  if (tok !== Game.tok) return;
+  await startStage(tok);
+}
+function levelDone(ev) {
+  stopGame(); Sfx.fanfare(); Fx.confetti(); World.gap = World.NO_TEACHER; World.mode = "cheer";
+  $("#doneTitle").textContent = "Level " + ev.level + " complete!";
+  $("#doneSub").textContent = ev.nextLevel ? "You got away! Next: Level " + ev.nextLevel : "You finished every level!";
+  showScreen("done");
+}
+
+/* ---- the frame loop */
+let loopOn = false, lastTs = 0;
+function frame(ts) {
+  if (!loopOn) return;
+  const dt = Math.min(.05, (ts - lastTs) / 1000 || 0); lastTs = ts;
+  questionTick(dt); World.update(dt);
+  requestAnimationFrame(frame);
+}
+function startLoop() { if (loopOn || !World) return; loopOn = true; lastTs = performance.now(); requestAnimationFrame(frame); }
+function stopLoop() { loopOn = false; }
+function resize() {
+  const r = app.getBoundingClientRect(), w = Math.max(240, r.width), h = Math.max(360, r.height);
+  document.documentElement.style.fontSize = (16 * clamp(w / 390, .8, 1.35)).toFixed(2) + "px";
+  if (World) World.resize(w, h);
+  Fx.resize(w, h, Math.min(window.devicePixelRatio || 1, 2));
+}
+
+/* ------------------------------------------ 8. Menu, create user, login */
 const screens = ["menu", "create", "login", "admin", "done"];
 function showScreen(name) {
   for (const s of screens) $("#" + s).classList.toggle("show", s === name);
   app.classList.toggle("onadmin", name === "admin");
-  if (name === "admin") stopLoop(); else startLoop(); // the teacher page needs no animation: saves battery
-  Sfx.music(name !== "admin");                        // ...and no music: the teacher is listening to children
-  if (name === "admin") Teacher.open(); else Teacher.close();
+  if (name === "admin") stopLoop(); else startLoop(); // the voices page needs no animation: saves battery
+  Sfx.music(name !== "admin");                        // ...and no music: the microphone would hear it
+  if (name === "admin") Voices.open(); else Voices.close();
 }
 function renderMenu() {
   const inn = Auth.loggedIn;
   $("#menuOut").classList.toggle("hidden", inn); $("#menuIn").classList.toggle("hidden", !inn); $("#hello").classList.toggle("hidden", !inn);
   if (inn) { $("#helloName").textContent = Auth.user.username; const c = (Auth.user.progress && Auth.user.progress.coins) || 0; $("#helloCoins").textContent = c ? "🪙 " + c : ""; }
-  Art.setTheme(inn ? (Auth.user.progress && Auth.user.progress.level) || 1 : 1); // the menu shows the scene of the child's level
+  if (World && inn) World.setLook(Auth.user.avatar);
 }
-function goMenu() { stopGame(); renderMenu(); showScreen("menu"); }
+function goMenu() {
+  stopGame(); renderMenu(); showScreen("menu");
+  if (World) { World.reset("road"); World.speed = 3; World.jog(); } // the runner jogs behind the menu
+}
 
 function setMsg(el, text, ok) { el.textContent = text || ""; el.classList.toggle("ok", !!ok); }
 function wireForms() {
@@ -1258,8 +859,7 @@ function wireForms() {
   // boy / girl picker: draw both runners once, highlight the chosen one
   let avatar = "boy";
   $$(".avatar").forEach((b) => {
-    const c = $("canvas", b), x = c.getContext("2d");
-    x.scale(1.2, 1.2); x.translate(0, 120 - Art.FEET_Y); Art.boy(x, 52, "idle", 0, { look: b.dataset.avatar });
+    if (World) World.portrait($("canvas", b), b.dataset.avatar);
     b.addEventListener("click", () => {
       avatar = b.dataset.avatar; Sfx.unlock();
       $$(".avatar").forEach((o) => { o.classList.toggle("on", o === b); o.setAttribute("aria-checked", String(o === b)); });
@@ -1277,7 +877,7 @@ function wireForms() {
       if (!r.ok) return setMsg($("#cMsg"), r.data.error || "Please try again.");
       Auth.set(r.data);
       $("#cName").value = ""; $("#cPin").value = ""; setMsg($("#cMsg"));
-      goMenu(); toast("Hi " + r.data.username + "! Tell your teacher your name.");
+      goMenu(); toast("Hi " + r.data.username + "!");
     } catch (err) { setMsg($("#cMsg"), "Can't reach the game. Check the Wi-Fi and try again."); }
     finally { $("#cGo").disabled = false; }
   });
@@ -1303,6 +903,8 @@ function wireForms() {
     Auth.clear(); renderMenu();
   });
   $("#homeBtn").addEventListener("click", () => { Sfx.unlock(); goMenu(); });
+  $("#nextBtn").addEventListener("click", play);
+  $("#replay").addEventListener("click", () => { Sfx.unlock(); if (Game.open) Voice.say(Game.item); });
   $("#doneBtn").addEventListener("click", () => { Sfx.unlock(); goMenu(); });
 
   const mute = $("#muteBtn");
@@ -1316,148 +918,130 @@ function wireForms() {
   paintMute();
 }
 
-/* --------------------------------------------------------- 12. Teacher page */
+/* ----------------------------------------------------------- 9. Voices page */
 /*
- * The teacher keeps their list of children and the name labels in this browser only
- * (localStorage). Labels are never sent to the server. Every second we ask the server
- * which of the listed children are waiting at a book, and which letter they are on.
+ * The teacher records each letter, sound and word: Record, Stop (it plays back), Save. Saved clips live
+ * on the server, so every child hears them from then on. Anything not recorded uses the default clip.
  */
-const Teacher = {
+const MAX_RECORDING = 5000; // milliseconds
+const CLIP_RATE = 22050;
+const Voices = {
   pw: (() => { try { return sessionStorage.getItem("khel_admin_pw") || ""; } catch (e) { return ""; } })(),
-  data: (() => { try { const d = JSON.parse(store.get("khel_teacher_names") || "null"); return d && Array.isArray(d.ids) ? d : { ids: [], labels: {} }; } catch (e) { return { ids: [], labels: {} }; } })(),
-  status: {}, busy: {}, timer: 0, inflight: false, cards: new Map(), built: false,
+  group: 0, drafts: new Map(), rows: new Map(), stream: null, rec: null,
 
-  save() { store.set("khel_teacher_names", JSON.stringify(this.data)); }, // the list holds lower-case usernames
-  open() {
-    if (this.pw) this.showMain(); else this.showGate();
-    clearInterval(this.timer); this.timer = setInterval(() => this.poll(), 1000); this.poll();
+  open() { this.show(); },
+  close() { // let go of the microphone
+    if (this.rec) { this.rec.onstop = null; this.rec.stop(); this.rec = null; }
+    if (this.stream) { this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; }
+    this.drafts.clear();
   },
-  close() { clearInterval(this.timer); this.timer = 0; },
-  showGate() { $("#tGate").classList.remove("hidden"); $("#tMain").classList.add("hidden"); $("#tLock").classList.add("hidden"); },
-  showMain() { $("#tGate").classList.add("hidden"); $("#tMain").classList.remove("hidden"); $("#tLock").classList.remove("hidden"); this.render(); },
-
+  lock() { this.pw = ""; try { sessionStorage.removeItem("khel_admin_pw"); } catch (e) { /* ignore */ } this.close(); this.show(); },
+  async show() {
+    const inn = !!this.pw;
+    $("#tGate").classList.toggle("hidden", inn); $("#tMain").classList.toggle("hidden", !inn); $("#tLock").classList.toggle("hidden", !inn);
+    if (inn) { await Voice.refresh(); this.render(); }
+  },
   init() {
     $("#gateForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
+      e.preventDefault(); Sfx.unlock();
       const pw = $("#gatePw").value;
       try {
         const r = await api("POST", "/api/admin/check", null, { admin: pw });
         if (!r.ok) return setMsg($("#gateMsg"), r.data.error || "Wrong password.");
         this.pw = pw; try { sessionStorage.setItem("khel_admin_pw", pw); } catch (err) { /* ignore */ }
-        $("#gatePw").value = ""; setMsg($("#gateMsg")); this.showMain(); this.poll();
+        $("#gatePw").value = ""; setMsg($("#gateMsg")); this.show();
       } catch (err) { setMsg($("#gateMsg"), "Can't reach the server."); }
     });
-    $("#tLock").addEventListener("click", () => { this.pw = ""; try { sessionStorage.removeItem("khel_admin_pw"); } catch (e) { /* ignore */ } this.showGate(); });
-    $("#addId").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 16); });
-    $("#addForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const id = $("#addId").value.trim().toLowerCase(), msg = $("#addMsg");
-      if (!/^[a-z0-9]{3,16}$/.test(id)) return setMsg(msg, "A name has 3 to 16 letters or numbers.");
-      if (this.data.ids.includes(id)) return setMsg(msg, "That child is already on the list.");
-      try {
-        const r = await api("GET", "/api/children?names=" + id, null, { admin: this.pw });
-        if (r.status === 401) { this.pw = ""; this.showGate(); return; }
-        if (!r.ok) return setMsg(msg, r.data.error || "Please try again.");
-        if (!r.data.children[id] || !r.data.children[id].exists) return setMsg(msg, "No child is called " + id + ". Check the spelling and try again.");
-        this.data.ids.unshift(id); this.save(); this.status[id] = r.data.children[id];
-        $("#addId").value = ""; setMsg(msg, r.data.children[id].username + " added.", true); this.render();
-      } catch (err) { setMsg(msg, "Can't reach the server."); }
+    $("#tLock").addEventListener("click", () => this.lock());
+    E.VOICES.forEach((g, i) => {
+      const b = document.createElement("button"); b.type = "button";
+      b.addEventListener("click", () => { if (this.rec) return; this.group = i; this.render(); $("#tMain").scrollTop = 0; });
+      $("#tabs").append(b);
     });
   },
-
-  tickSvg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 L9.5 18 L20 6.5"/></svg>',
-  crossSvg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 5.5 L18.5 18.5 M18.5 5.5 L5.5 18.5"/></svg>',
-
-  /** Build the cards. Done only when the list changes, so typing in a label is never interrupted. */
   render() {
-    const list = $("#tList"); list.innerHTML = ""; this.cards.clear();
-    if (!this.data.ids.length) { list.innerHTML = '<div class="empty">Type a child\'s name above and tap Add.</div>'; return; }
-    for (const id of this.data.ids) {
-      const el = document.createElement("div"); el.className = "child";
-      el.innerHTML = `<div class="crow"><span class="dot"></span><span class="cid"></span><span class="rmbox"></span></div>
-        <input class="label" maxlength="30" placeholder="Tap to add a note" aria-label="Note">
-        <div class="asking"></div>
-        <div class="hint"></div>
-        <div class="verdicts"><button class="vbtn tick" aria-label="Correct">${this.tickSvg}</button><button class="vbtn cross" aria-label="Incorrect">${this.crossSvg}</button></div>`;
-      $(".cid", el).textContent = (this.status[id] && this.status[id].username) || id;
-      const label = $("input.label", el); label.value = this.data.labels[id] || "";
-      label.addEventListener("input", () => { this.data.labels[id] = label.value; this.save(); });
-      $(".tick", el).addEventListener("click", () => this.verdict(id, "correct"));
-      $(".cross", el).addEventListener("click", () => this.verdict(id, "incorrect"));
-      this.rmIdle(el, id);
-      list.appendChild(el); this.cards.set(id, el); this.paint(id);
+    this.rows.clear(); $("#clips").innerHTML = "";
+    for (const c of E.VOICES[this.group].clips) {
+      const el = document.createElement("div"); el.className = "clip";
+      el.innerHTML = `<b></b><div><div class="hint"></div><div class="state"></div></div>
+        <div class="acts"><button class="btn coral rec">Record</button><button class="btn hear">Play</button><button class="btn green save">Save</button></div>`;
+      $("b", el).textContent = c.display; $(".hint", el).textContent = [c.hint, c.clue].filter(Boolean).join(" ");
+      $(".rec", el).addEventListener("click", () => this.record(c));
+      $(".hear", el).addEventListener("click", () => { Sfx.unlock(); const d = this.drafts.get(c.voice); if (d) Voice.play(d.buffer); else Voice.say(c); });
+      $(".save", el).addEventListener("click", () => this.save(c));
+      $("#clips").append(el); this.rows.set(c.voice, el); this.paint(c.voice);
     }
+    this.paintTabs();
   },
-  rmIdle(el, id) {
-    const box = $(".rmbox", el); box.innerHTML = '<button class="rm">Remove</button>';
-    $(".rm", box).addEventListener("click", () => {
-      box.innerHTML = '<span class="rmconfirm">Remove? <button class="rm yes">Yes</button><button class="rm no">No</button></span>';
-      $(".yes", box).addEventListener("click", () => {
-        this.data.ids = this.data.ids.filter((x) => x !== id); delete this.data.labels[id]; delete this.status[id]; delete this.busy[id]; this.save(); this.render();
-      });
-      $(".no", box).addEventListener("click", () => this.rmIdle(el, id));
+  paintTabs() {
+    $$("#tabs button").forEach((b, i) => {
+      const g = E.VOICES[i], n = g.clips.filter((c) => Voice.saved[c.voice]).length;
+      b.textContent = `${g.name} ${n}/${g.clips.length}`; b.setAttribute("aria-pressed", String(i === this.group));
     });
   },
-  /** Update one card from the latest status (dot, the letter being asked, tick/cross enabled). */
-  paint(id) {
-    const el = this.cards.get(id); if (!el) return;
-    const s = this.status[id], known = !!s, exists = !s || s.exists;
-    const waiting = !!(s && s.waiting) && !this.busy[id];
-    el.classList.toggle("gone", !exists);
-    $(".dot", el).classList.toggle("on", !!(s && s.waiting));
-    const asking = $(".asking", el);
-    if (s && s.username) $(".cid", el).textContent = s.username;
-    if (!exists) asking.textContent = "No child with this name";
-    else if (s && s.waiting) asking.innerHTML = 'Asking: <b></b>', $("b", asking).textContent = s.item;
-    else asking.textContent = known ? "Not at a book yet" : "Checking...";
-    $(".hint", el).textContent = s && s.waiting ? s.hint || "" : ""; // what to listen for, in the sound levels
-    $(".tick", el).disabled = !waiting; $(".cross", el).disabled = !waiting;
+  paint(id, state) { // state: "recording" | "saving" | undefined
+    const el = this.rows.get(id); if (!el) return;
+    const draft = this.drafts.has(id), saved = !!Voice.saved[id], recording = state === "recording";
+    el.classList.toggle("draft", draft); el.classList.toggle("saved", saved && !draft);
+    $(".state", el).textContent = recording ? "Listening..." : state === "saving" ? "Saving..." : draft ? "Not saved yet" : saved ? "✓ Your voice" : "Default voice";
+    $(".rec", el).textContent = recording ? "Stop" : saved || draft ? "Redo" : "Record"; $(".rec", el).classList.toggle("on", recording);
+    $(".hear", el).disabled = recording; $(".save", el).disabled = !draft || !!state;
   },
-  async verdict(id, v) {
-    if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) { /* ignore */ }
-    this.busy[id] = true; this.paint(id);
-    try {
-      const r = await api("POST", "/api/verdict", { username: id, verdict: v }, { admin: this.pw });
-      if (r.status === 401) { this.pw = ""; this.showGate(); }
-      else if (!r.ok) { this.busy[id] = false; toast(r.data.error || "That did not go through."); }
-      // on success stay disabled until the next poll shows the child is no longer waiting
-    } catch (e) { this.busy[id] = false; toast("No connection. Tap again."); }
-    this.paint(id);
-  },
-  async poll() {
-    if (!this.pw || this.inflight || !this.data.ids.length) return;
-    this.inflight = true;
-    try {
-      const r = await api("GET", "/api/children?names=" + this.data.ids.join(","), null, { admin: this.pw, timeout: 4000 });
-      if (r.status === 401) { this.pw = ""; this.showGate(); }
-      else if (r.ok) {
-        for (const id of this.data.ids) {
-          const s = r.data.children[id]; if (!s) continue;
-          if (this.busy[id] && !s.waiting) this.busy[id] = false; // the verdict was taken: ready for the next book
-          this.status[id] = s; this.paint(id);
+  async record(c) {
+    Sfx.unlock();
+    if (this.rec) { if (this.rec.clip === c) this.rec.stop(); return; } // the same button stops it
+    Voice.stop();
+    if (!navigator.mediaDevices || !window.MediaRecorder) return toast("Recording needs the https:// link of the game (or the computer it runs on).");
+    if (this.starting) return; this.starting = true;
+    try { if (!this.stream) this.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { return toast("Please allow the microphone, then tap Record again."); }
+    finally { this.starting = false; }
+    if (!$("#admin").classList.contains("show") || !this.pw) return this.close(); // left the page while the phone was asking
+    const rec = this.rec = new MediaRecorder(this.stream), parts = []; rec.clip = c;
+    rec.ondataavailable = (e) => parts.push(e.data);
+    rec.onstop = async () => {
+      clearTimeout(rec.timer); this.rec = null;
+      try {
+        const audio = await new OfflineAudioContext(1, 1, CLIP_RATE).decodeAudioData(await new Blob(parts, { type: rec.mimeType }).arrayBuffer());
+        const samples = tidy(audio.getChannelData(0), CLIP_RATE);
+        if (!samples) toast("I couldn't hear anything. Try again, a bit louder.");
+        else {
+          const buffer = Sfx.ctx.createBuffer(1, samples.length, CLIP_RATE); buffer.copyToChannel(samples, 0);
+          this.drafts.set(c.voice, { buffer, file: new Blob([toWav(samples, CLIP_RATE)], { type: "audio/wav" }) });
+          Voice.play(buffer);
         }
-      }
-    } catch (e) { /* offline blip: keep the last picture and try again next second */ }
-    this.inflight = false;
+      } catch (e) { console.error(e); toast("That recording didn't work. Please try again."); }
+      this.paint(c.voice);
+    };
+    rec.start(); rec.timer = setTimeout(() => { if (rec.state === "recording") rec.stop(); }, MAX_RECORDING);
+    this.paint(c.voice, "recording");
+  },
+  async save(c) {
+    const d = this.drafts.get(c.voice); if (!d) return;
+    this.paint(c.voice, "saving");
+    try {
+      const r = await api("PUT", "/api/voices/" + c.voice, d.file, { admin: this.pw, timeout: 20000 });
+      if (r.status === 401) { this.lock(); return setMsg($("#gateMsg"), "Please type the password again."); }
+      if (!r.ok) toast(r.data.error || "That did not save. Tap Save again.");
+      else { Voice.saved[c.voice] = r.data.version; if (this.drafts.get(c.voice) === d) this.drafts.delete(c.voice); this.paintTabs(); }
+    } catch (e) { toast("No connection, so it is not saved. Tap Save again."); }
+    this.paint(c.voice);
   },
 };
 
-/* ----------------------------------------------------------------- 13. Boot */
+/* ---------------------------------------------------------------- 10. Boot */
 async function boot() {
-  wireForms(); Teacher.init();
-  // jump: tap anywhere on the game (phones) or Space / Up arrow (laptops); buttons keep working as buttons
-  app.addEventListener("pointerdown", (e) => { if (!e.target.closest("button, input, a")) jump(); });
-  document.addEventListener("keydown", (e) => {
-    // in a game Space always means jump, never "press the focused button" (Play or mute)
-    if ((e.code === "Space" || e.code === "ArrowUp") && app.classList.contains("ingame")) { e.preventDefault(); jump(); }
-  });
+  try { World = createWorld($("#world")); } catch (e) { console.error(e); }
+  $("#title").append(pixelText("Project", "#FFFFFF", .22), pixelText("Khel", "#FFC93C", .34));
+  $("#meter").innerHTML = "<i></i>".repeat(E.RULES.GOAL);
+  wireForms(); Voices.init();
   resize(); window.addEventListener("resize", resize); window.addEventListener("orientationchange", () => setTimeout(resize, 200));
   // phones: no pinch zoom, no pull-to-refresh, no rubber-banding (the teacher list is allowed to scroll)
   document.addEventListener("gesturestart", (e) => e.preventDefault());
   document.addEventListener("touchmove", (e) => { if (!e.target.closest(".scroll")) e.preventDefault(); }, { passive: false });
   document.addEventListener("pointerdown", () => Sfx.unlock(), { once: true });
   window.addEventListener("online", () => { if (Sync.pending && !Sync.running) Sync.run(); });
-  renderMenu(); showScreen("menu");
+  goMenu();
   if (Auth.token) { // check the saved login is still good, and refresh the saved progress
     try {
       const r = await api("GET", "/api/me");

@@ -1,4 +1,4 @@
-// API tests: accounts, login lockout, progress, and the teacher checkpoint/verdict flow.
+// API tests: accounts, login lockout, progress, and the teacher's voice recordings.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const os = require("os");
@@ -84,70 +84,47 @@ test("progress is saved and comes back on the next login", async () => {
 });
 
 test("teacher endpoints need the admin password", async () => {
-  assert.equal((await call("GET", "/api/children?names=asha")).status, 401);
-  assert.equal((await call("GET", "/api/children?names=asha", { admin: "nope" })).status, 401);
+  assert.equal((await call("POST", "/api/admin/check")).status, 401);
+  assert.equal((await call("POST", "/api/admin/check", { admin: "nope" })).status, 401);
   assert.equal((await call("POST", "/api/admin/check", { admin: "secret" })).status, 200);
 });
 
-test("checkpoint flow by username: only the chosen child gets the verdict, and it is never lost", async () => {
-  const a = (await register("ChildA", "1000", "girl")).json;
-  const b = (await register("ChildB", "2000")).json;
+const wav = (n) => Buffer.concat([Buffer.from("RIFF\0\0\0\0WAVEfmt "), Buffer.alloc(n, 7)]);
+const put = (at, id, body, admin) =>
+  fetch(at + "/api/voices/" + id, { method: "PUT", headers: { "Content-Type": "audio/wav", ...(admin && { "X-Admin-Password": admin }) }, body });
 
-  // Unknown name and not-waiting child; names are case-insensitive
-  let list = await call("GET", "/api/children?names=CHILDa,childb,nobody", { admin: "secret" });
-  assert.equal(list.json.children.childa.exists, true);
-  assert.equal(list.json.children.childa.username, "ChildA", "the real spelling comes back");
-  assert.equal(list.json.children.childa.avatar, "girl");
-  assert.equal(list.json.children.childa.waiting, false);
-  assert.equal(list.json.children.nobody.exists, false);
-  let v = await call("POST", "/api/verdict", { admin: "secret", body: { username: "childa", verdict: "correct" } });
-  assert.equal(v.status, 409, "cannot tick a child who is not waiting");
-  v = await call("POST", "/api/verdict", { admin: "secret", body: { username: "nobody", verdict: "correct" } });
-  assert.equal(v.status, 404);
+test("voice clips: only the teacher can save one, only for a real item, and it must be a WAV of sane size", async () => {
+  assert.equal((await put(base, "name-a", wav(100))).status, 401);
+  assert.equal((await put(base, "name-a", wav(100), "nope")).status, 401);
+  assert.equal((await put(base, "name-1", wav(100), "secret")).status, 404);
+  assert.equal((await put(base, "name-a", Buffer.from("<script>".repeat(20)), "secret")).status, 400);
+  assert.equal((await put(base, "name-a", wav(2e6), "secret")).status, 413);
+  assert.deepEqual((await call("GET", "/api/voices")).json.voices, {});
+  assert.equal((await call("GET", "/api/voices/name-a")).status, 404);
+});
 
-  // Both children reach a book
-  const attempt = { streak: 2, wrongInARow: 1, missed: [{ key: "Q", wait: 2 }], lastKey: "B" };
-  await call("POST", "/api/checkpoint", { token: a.token, body: { cpId: "aaaaaa1", item: "B", attempt } });
-  await call("POST", "/api/checkpoint", { token: b.token, body: { cpId: "bbbbbb1", item: "k", hint: "says “kuh” as in kite" } });
-  list = await call("GET", "/api/children?names=childa,childb", { admin: "secret" });
-  assert.equal(list.json.children.childa.waiting, true);
-  assert.equal(list.json.children.childa.item, "B");
-  assert.equal(list.json.children.childb.hint, "says “kuh” as in kite", "the teacher sees what to listen for");
-
-  // Teacher ticks A only
-  v = await call("POST", "/api/verdict", { admin: "secret", body: { username: "ChildA", verdict: "correct" } });
-  assert.equal(v.status, 200);
-  assert.equal((await call("POST", "/api/verdict", { admin: "secret", body: { username: "ChildA", verdict: "incorrect" } })).status, 409, "second tap is refused");
-
-  let sa = await call("GET", "/api/checkpoint/status", { token: a.token });
-  const sb = await call("GET", "/api/checkpoint/status", { token: b.token });
-  assert.equal(sa.json.verdict, "correct");
-  assert.equal(sb.json.verdict, null, "B is still waiting");
-
-  // The verdict survives a dropped response: polling again still sees it, and so does a reload
-  sa = await call("GET", "/api/checkpoint/status", { token: a.token });
-  assert.equal(sa.json.verdict, "correct");
-  const me = await call("GET", "/api/me", { token: a.token });
-  assert.equal(me.json.checkpoint.item, "B");
-  assert.equal(me.json.checkpoint.verdict, "correct");
-  assert.deepEqual(me.json.checkpoint.attempt, attempt, "attempt snapshot comes back for resuming");
-
-  // Re-sending the same checkpoint does not wipe the verdict
-  const again = await call("POST", "/api/checkpoint", { token: a.token, body: { cpId: "aaaaaa1", item: "B" } });
-  assert.equal(again.json.verdict, "correct");
-
-  // Ack consumes it; a stale ack for another checkpoint does not
-  await call("POST", "/api/checkpoint/ack", { token: a.token, body: { cpId: "other999" } });
-  assert.equal((await call("GET", "/api/checkpoint/status", { token: a.token })).json.verdict, "correct");
-  await call("POST", "/api/checkpoint/ack", { token: a.token, body: { cpId: "aaaaaa1" } });
-  sa = await call("GET", "/api/checkpoint/status", { token: a.token });
-  assert.deepEqual(sa.json, { cpId: null, verdict: null });
-
-  // Next checkpoint for A: teacher can answer again
-  await call("POST", "/api/checkpoint", { token: a.token, body: { cpId: "aaaaaa2", item: "C" } });
-  v = await call("POST", "/api/verdict", { admin: "secret", body: { username: "childa", verdict: "incorrect" } });
-  assert.equal(v.status, 200);
-  assert.equal((await call("GET", "/api/checkpoint/status", { token: a.token })).json.verdict, "incorrect");
+test("a saved voice clip is still there after the server restarts, and saving again replaces it", async () => {
+  const file = path.join(os.tmpdir(), "khel-voice-" + process.pid + ".db");
+  const run = async (fn) => {
+    const { app, db } = createApp({ dbPath: file, adminPassword: "secret" });
+    const srv = await new Promise((r) => { const x = app.listen(0, "127.0.0.1", () => r(x)); });
+    try { await fn("http://127.0.0.1:" + srv.address().port); } finally { srv.closeAllConnections(); srv.close(); db.close(); }
+  };
+  try {
+    await run(async (at) => {
+      assert.equal((await put(at, "sound-long-a", wav(50), "secret")).status, 200);
+      assert.equal((await put(at, "sound-long-a", wav(100), "secret")).status, 200);
+    });
+    await run(async (at) => {
+      const { voices } = await (await fetch(at + "/api/voices")).json();
+      assert.deepEqual(Object.keys(voices), ["sound-long-a"]);
+      const r = await fetch(at + "/api/voices/sound-long-a");
+      assert.match(r.headers.get("content-type"), /^audio\/wav/);
+      assert.deepEqual(Buffer.from(await r.arrayBuffer()), wav(100));
+    });
+  } finally {
+    for (const f of [file, file + "-wal", file + "-shm"]) fs.rmSync(f, { force: true });
+  }
 });
 
 test("an existing database from before avatars is upgraded and its children keep working as boys", () => {

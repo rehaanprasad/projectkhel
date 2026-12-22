@@ -1,6 +1,6 @@
 /*
  * Project Khel: letters drawn as strokes (window.KhelGlyphs).
- * Used for the question on the book cover, the big question screen and, later, words.
+ * Used for the answer tiles, the title and the signs in the world.
  */
 "use strict";
 /*
@@ -11,7 +11,6 @@
 window.KhelGlyphs = (() => {
   const SW = 14; // stroke width in glyph units
   const T = {
-    "?": [60, "M8 30 C8 -4 52 -4 52 26 C52 48 30 46 30 68 M30 92 L30 93"], // on the cover of a listening book: the answer is hidden
     A: [80, "M40 0 L2 100 M40 0 L78 100 M15 68 L65 68"],
     B: [64, "M8 0 L8 100 M8 0 L34 0 C62 0 62 48 34 48 L8 48 M8 48 L34 48 C68 48 68 100 34 100 L8 100"],
     C: [68, "M62 22 C50 -2 6 0 6 50 C6 100 50 102 62 78"],
@@ -66,25 +65,6 @@ window.KhelGlyphs = (() => {
     z: [48, "M6 42 L42 42 L6 100 L42 100"],
   };
 
-  /*
-   * Vowels with a mark above, the way phonics books show them:
-   *   macron (a flat bar)  = LONG vowel, says its name:   ā ē ī ō ū
-   *   breve (a small cup)  = SHORT vowel, as in apple:    ă ĕ ĭ ŏ ŭ
-   * Built from the plain letter plus a mark centred over the letter's bowl.
-   */
-  const marked = (shown, base, cx, kind) => {
-    const bar = `M${cx - 13} 12 L${cx + 13} 12`;
-    const cup = `M${cx - 13} 2 C${cx - 9} 24 ${cx + 9} 24 ${cx + 13} 2`;
-    T[shown] = [T[base][0], T[base][1] + " " + (kind === "long" ? bar : cup)];
-  };
-  marked("ā", "a", 26, "long");  marked("ă", "a", 26, "short");
-  marked("ē", "e", 28, "long");  marked("ĕ", "e", 28, "short");
-  marked("ō", "o", 28, "long");  marked("ŏ", "o", 28, "short");
-  marked("ū", "u", 28, "long");  marked("ŭ", "u", 28, "short");
-  // i loses its dot (the mark replaces it) and needs a little more room
-  T["ī"] = [36, "M18 42 L18 100 M5 12 L31 12"];
-  T["ĭ"] = [36, "M18 42 L18 100 M5 2 C9 24 27 24 31 2"];
-
   let probe = null;
   const infoCache = {};
   const layoutCache = {};
@@ -123,52 +103,21 @@ window.KhelGlyphs = (() => {
     if (!parts.length) { x0 = 0; y0 = 0; x1 = 10; y1 = 10; }
     return (layoutCache[text] = { parts, box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
   }
-  /** Scale that fits the glyph (with its stroke) inside maxW x maxH. */
-  function fit(text, maxW, maxH, sw) {
-    const b = layout(text).box;
-    return Math.min(maxW / (b.w + sw), maxH / (b.h + sw));
+  /** The text as a small canvas of hard-edged pixels, to be shown enlarged with image-rendering: pixelated. */
+  const UNITS_PER_PIXEL = 5;
+  function pixel(text, color) {
+    const L = layout(text), cv = document.createElement("canvas");
+    cv.width = Math.ceil((L.box.w + SW) / UNITS_PER_PIXEL) + 2; cv.height = Math.ceil((L.box.h + SW) / UNITS_PER_PIXEL) + 2;
+    const c = cv.getContext("2d");
+    c.scale(1 / UNITS_PER_PIXEL, 1 / UNITS_PER_PIXEL); // draw() centres the text
+    c.translate(cv.width * UNITS_PER_PIXEL / 2, cv.height * UNITS_PER_PIXEL / 2);
+    c.translate(-(L.box.x + L.box.w / 2), -(L.box.y + L.box.h / 2));
+    c.strokeStyle = color; c.lineWidth = SW; c.lineCap = "round"; c.lineJoin = "round";
+    for (const p of L.parts) { c.save(); c.translate(p.dx, 0); c.stroke(p.inf.p2d); c.restore(); }
+    const img = c.getImageData(0, 0, cv.width, cv.height), d = img.data;
+    for (let k = 3; k < d.length; k += 4) d[k] = d[k] > 115 ? 255 : 0;
+    c.putImageData(img, 0, 0);
+    return cv;
   }
-  /** Draw on a canvas, centred on (cx, cy). */
-  function draw(ctx, text, cx, cy, maxW, maxH, color) {
-    const L = layout(text), s = fit(text, maxW, maxH, SW);
-    ctx.save();
-    ctx.translate(cx, cy); ctx.scale(s, s);
-    ctx.translate(-(L.box.x + L.box.w / 2), -(L.box.y + L.box.h / 2));
-    ctx.strokeStyle = color; ctx.lineWidth = SW; ctx.lineCap = "round"; ctx.lineJoin = "round";
-    for (const p of L.parts) { ctx.save(); ctx.translate(p.dx, 0); ctx.stroke(p.inf.p2d); ctx.restore(); }
-    ctx.restore();
-  }
-  /** SVG markup for the big question letter. */
-  /**
-   * Each pen stroke of the text, in writing order, with its length and when to start drawing it.
-   * (Strokes are the "M ..." pieces of each glyph path, which are listed in handwriting order.)
-   */
-  function strokes(text) {
-    const out = [];
-    let t = 0;
-    for (const p of layout(text).parts) {
-      for (const d of p.inf.d.split(/(?=M)/)) {
-        let len = 100;
-        try { const pr = getProbe(); pr.setAttribute("d", d); len = pr.getTotalLength(); } catch (e) { /* keep a guess */ }
-        const dur = Math.min(.9, Math.max(.22, len / 220));
-        out.push({ d, dx: p.dx, len: Math.ceil(len) + 2, delay: t, dur });
-        t += dur + .12; // a little pause while the pen lifts
-      }
-      t += .2;
-    }
-    return out;
-  }
-  /** SVG markup for the big question. animate: draw it stroke by stroke, like writing on paper. */
-  function svg(text, maxW, maxH, animate) {
-    const L = layout(text), pad = SW / 2 + 9;
-    const vw = L.box.w + pad * 2, vh = L.box.h + pad * 2;
-    const s = Math.min(maxW / vw, maxH / vh);
-    const paths = animate
-      ? strokes(text).map((k) => `<path d="${k.d}" transform="translate(${k.dx} 0)" style="stroke-dasharray:${k.len};stroke-dashoffset:${k.len};animation:khel-write ${k.dur.toFixed(2)}s ease-in-out ${k.delay.toFixed(2)}s both"/>`).join("")
-      : L.parts.map((p) => `<path d="${p.inf.d}" transform="translate(${p.dx} 0)"/>`).join("");
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${(vw * s).toFixed(1)}" height="${(vh * s).toFixed(1)}" viewBox="${L.box.x - pad} ${L.box.y - pad} ${vw} ${vh}" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${text}">
-      <g transform="translate(7 8)" stroke="#FFB199" stroke-width="${SW}">${paths}</g>
-      <g stroke="#2B2A4C" stroke-width="${SW}">${paths}</g></svg>`;
-  }
-  return { SW, draw, svg, layout, strokes, has: (ch) => !!T[ch] };
+  return { pixel };
 })();

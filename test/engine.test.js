@@ -24,79 +24,78 @@ function ask(s, verdict, rng) {
   return { item, res };
 }
 
-test("5 correct in a row finishes Difficulty 1 and moves to Difficulty 2", () => {
+const GOAL = E.RULES.GOAL;
+
+test("GOAL right answers finish Difficulty 1 (the road) and move to Difficulty 2 (Ashoka)", () => {
   const s = E.createState();
   const rng = seeded(1);
   let last;
-  for (let i = 0; i < 5; i++) last = ask(s, "correct", rng).res;
+  for (let i = 0; i < GOAL; i++) last = ask(s, "correct", rng).res;
   assert.deepEqual(types(last), ["correct", "difficultyComplete"]);
   assert.equal(E.currentDifficulty(s).id, 2);
   assert.equal(s.status, "playing");
 });
 
-test("4 correct then a cross does not advance, and empties the streak", () => {
+test("a wrong answer is one step back (never below 0) and empties the streak", () => {
   const s = E.createState();
   const rng = seeded(2);
+  ask(s, "incorrect", rng);
+  assert.equal(s.steps, 0);
   for (let i = 0; i < 4; i++) ask(s, "correct", rng);
   assert.equal(s.streak, 4);
   const { res } = ask(s, "incorrect", rng);
   assert.deepEqual(types(res), ["incorrect"]);
+  assert.equal(s.steps, 3);
   assert.equal(s.streak, 0);
-  assert.equal(s.wrongInARow, 1, "the teacher is one step closer");
-  assert.equal(E.currentDifficulty(s).id, 1);
+  assert.equal(s.wrongInARow, 1);
 });
 
-test("there is no fixed number of questions: 5 in a row after mistakes still advances", () => {
-  const s = E.createState();
+test("tapping at random gets nowhere: it almost never finishes the road", () => {
   const rng = seeded(3);
-  const pattern = ["correct", "incorrect", "correct", "correct", "incorrect", "correct", "correct", "correct", "correct", "correct"];
-  let lastRes;
-  for (const v of pattern) lastRes = ask(s, v, rng).res;
-  assert.ok(types(lastRes).includes("difficultyComplete"));
-  assert.equal(E.currentDifficulty(s).id, 2);
+  let finished = 0;
+  for (let run = 0; run < 100; run++) {
+    const s = E.createState();
+    for (let i = 0; i < 100 && s.diffIndex === 0; i++) ask(s, rng() < 1 / 3 ? "correct" : "incorrect", rng);
+    if (s.diffIndex > 0) finished++;
+  }
+  assert.ok(finished < 10, finished + " of 100 random runs finished");
 });
 
-test("3 wrong in a row: the teacher catches the child and the stage repeats (Difficulty 1 stays Difficulty 1)", () => {
+test("only the chase stage has a teacher: on the road, wrong answers never send the child back", () => {
+  for (const l of E.LEVELS) assert.deepEqual(l.difficulties.map((d) => !!d.chase), [false, true]);
   const s = E.createState();
   const rng = seeded(4);
-  assert.equal(ask(s, "incorrect", rng).res.events[0].wrongInARow, 1);
-  assert.equal(ask(s, "incorrect", rng).res.events[0].wrongInARow, 2);
-  const { res } = ask(s, "incorrect", rng);
-  assert.deepEqual(types(res), ["incorrect", "repeatStage"]);
-  const rep = res.events[1];
-  assert.equal(rep.reason, "caught");
-  assert.equal(rep.fromDifficulty, 1);
-  assert.equal(rep.toDifficulty, 1);
-  assert.equal(E.currentDifficulty(s).id, 1);
+  for (let i = 0; i < 20; i++) assert.deepEqual(types(ask(s, "incorrect", rng).res), ["incorrect"]);
 });
 
 test("no lives: any number of mistakes never repeats the stage unless 3 come in a row", () => {
-  const s = E.createState();
+  const s = E.createState({ level: 1, difficulty: 2 });
   const rng = seeded(5);
   for (let i = 0; i < 30; i++) {
     for (const v of ["incorrect", "incorrect", "correct"]) {
       const { res } = ask(s, v, rng);
       assert.ok(!types(res).includes("repeatStage"), "round " + i);
-      s.streak = Math.min(s.streak, 3); // keep the stage going
+      s.steps = 0; // keep the stage going
     }
     assert.equal(s.wrongInARow, 0, "a correct answer lets the child get away");
   }
-  assert.equal(E.currentDifficulty(s).id, 1);
+  assert.equal(E.currentDifficulty(s).id, 2);
 });
 
 test("counters reset when moving on to Difficulty 2", () => {
   const s = E.createState();
   const rng = seeded(6);
   ask(s, "incorrect", rng);
-  for (let i = 0; i < 5; i++) ask(s, "correct", rng);
+  for (let i = 0; i < GOAL; i++) ask(s, "correct", rng);
   assert.equal(E.currentDifficulty(s).id, 2);
+  assert.equal(s.steps, 0);
   assert.equal(s.streak, 0);
   assert.equal(s.wrongInARow, 0);
   assert.deepEqual(s.missed, []);
 });
 
-test("counters reset when repeating a stage", () => {
-  const s = E.createState();
+test("counters reset when caught", () => {
+  const s = E.createState({ level: 1, difficulty: 2 });
   const rng = seeded(7);
   for (let i = 0; i < 3; i++) ask(s, "incorrect", rng);
   assert.equal(s.streak, 0);
@@ -112,10 +111,10 @@ test("failing Difficulty 2 goes back to the start of Difficulty 1", () => {
   assert.equal(E.currentDifficulty(s).id, 1);
   assert.equal(s.status, "playing");
   // and to finish the level they must complete D1 and then D2 again
-  for (let i = 0; i < 5; i++) ask(s, "correct", rng);
+  for (let i = 0; i < GOAL; i++) ask(s, "correct", rng);
   assert.equal(E.currentDifficulty(s).id, 2);
   let res;
-  for (let i = 0; i < 5; i++) res = ask(s, "correct", rng).res;
+  for (let i = 0; i < GOAL; i++) res = ask(s, "correct", rng).res;
   assert.deepEqual(types(res), ["correct", "levelComplete"]);
   assert.equal(s.status, "levelComplete");
 });
@@ -124,7 +123,7 @@ test("completing Difficulty 2 completes the level, remembers it, and the next Pl
   const s = E.createState({ level: 1, difficulty: 2 });
   const rng = seeded(9);
   let res;
-  for (let i = 0; i < 5; i++) res = ask(s, "correct", rng).res;
+  for (let i = 0; i < GOAL; i++) res = ask(s, "correct", rng).res;
   assert.equal(s.status, "levelComplete");
   assert.deepEqual(res.events[1], { type: "levelComplete", level: 1, nextLevel: 2 });
   const p = E.toProgress(s);
@@ -138,7 +137,7 @@ test("after the last level, the saved position stays on that level", () => {
   const s = E.createState({ level: 4, difficulty: 2 });
   const rng = seeded(18);
   let res;
-  for (let i = 0; i < 5; i++) res = ask(s, "correct", rng).res;
+  for (let i = 0; i < GOAL; i++) res = ask(s, "correct", rng).res;
   assert.deepEqual(res.events[1], { type: "levelComplete", level: 4, nextLevel: null });
   const p = E.toProgress(s);
   assert.equal(p.level, 4);
@@ -167,20 +166,19 @@ test("vowel sounds: plain letters on screen (no marks), long and short told apar
   assert.ok(v.every((i) => /^[a-z]$/.test(i.display)), "nothing but plain letters is ever shown");
   assert.equal(new Set(v.map((i) => i.key)).size, 10, "keys are unique (the old marked keys are kept, so saved progress still matches)");
   assert.equal(v[0].key, "ā");
-  assert.equal(v[0].spoken, "ay, cake");
   assert.equal(v[0].heard, "ay", "one sound, not repeated");
-  assert.equal(v[0].hint, "long a: says “ay” as in cake");
-  assert.equal(v[5].hint, "short a: says “aa” as in apple");
+  assert.equal(v[0].hint, "long a, as in cake");
+  assert.equal(v[5].hint, "short a, as in apple");
   assert.ok(v[0].slow, "sounds are spoken slowly so they stretch");
 });
 
-test("consonant sounds speak the sound and an example word, not the letter name", () => {
+test("consonant sounds speak the sound, not the letter name", () => {
   const c = E.poolOf(E.createState({ level: 2, difficulty: 2 }));
   assert.equal(c.length, 21);
   assert.equal(c[0].display, "b");
-  assert.equal(c[0].spoken, "buh, ball");
+  assert.equal(c[0].heard, "buh");
   assert.ok(!c.some((i) => "aeiou".includes(i.display)), "no vowels in the consonant list");
-  assert.ok(c.every((i) => i.hint && i.spoken));
+  assert.ok(c.every((i) => i.hint && i.heard));
 });
 
 test("CVC words: three letters, consonant-vowel-consonant, each short vowel used, no repeats", () => {
@@ -190,7 +188,7 @@ test("CVC words: three letters, consonant-vowel-consonant, each short vowel used
     assert.match(word, /^[^aeiou][aeiou][^aeiou]$/, word);
   }
   for (const v of "aeiou") assert.ok(w.filter((x) => x[1] === v).length >= 6, "enough words with " + v);
-  assert.equal(E.normalizeItem(w[0]).spoken, w[0], "a word is spoken as itself");
+  assert.ok(E.poolOf(E.createState({ level: 4, difficulty: 2 })).every((i) => i.heard === i.display), "a word is spoken as itself");
 });
 
 test("failing Difficulty 2 of a later level goes back to Difficulty 1 of that same level", () => {
@@ -209,22 +207,20 @@ test("covered letters are tracked per level and difficulty", () => {
   assert.equal(s.covered["1:2"], undefined);
 });
 
-test("on a repeat, items not covered yet come first", () => {
+test("items not covered yet come first", () => {
   // The child has covered A to T (20 letters). The uncovered ones are U V W X Y Z.
   const covered = "ABCDEFGHIJKLMNOPQRST".split("");
   const s = E.createState({ level: 1, difficulty: 1, covered: { "1:1": covered } });
   const rng = seeded(10);
   const uncovered = new Set("UVWXYZ".split(""));
-  // Fail the stage (3 crosses), which is a "repeat".
-  for (let i = 0; i < 3; i++) ask(s, "incorrect", rng);
-  // After the repeat the next six questions must be exactly the uncovered letters.
-  // (Answer wrong would re-queue, so answer correct but reset the streak so we do not move on.)
+  // The next six questions must be exactly the uncovered letters.
+  // (Answer wrong would re-queue, so answer correct but reset the steps so we do not move on.)
   const seen = [];
   for (let i = 0; i < 6; i++) {
     const item = E.nextQuestion(s, rng);
     seen.push(item.key);
     E.applyVerdict(s, "correct", rng);
-    s.streak = 0;
+    s.steps = 0;
   }
   assert.equal(new Set(seen).size, 6, "no letter repeated");
   for (const k of seen) assert.ok(uncovered.has(k), k + " should have been uncovered");
@@ -238,7 +234,7 @@ test("when every item is covered, questions come from the whole pool", () => {
   for (let i = 0; i < 200; i++) {
     seen.add(E.nextQuestion(s, rng).key);
     E.applyVerdict(s, "correct", rng);
-    s.streak = 0;
+    s.steps = 0;
   }
   assert.ok(seen.size > 20, "draws widely from the pool, saw " + seen.size);
 });
@@ -265,7 +261,7 @@ test("a missed item comes back after 3 to 5 other items (many random runs)", () 
     let returned = false;
     for (let i = 0; i < 12 && !returned; i++) {
       const { item } = ask(s, "correct", rng);
-      s.streak = 0; // keep the stage going so only the spacing rule is tested
+      s.steps = 0; // keep the stage going so only the spacing rule is tested
       if (item.key === missed) returned = true;
       else others++;
     }
@@ -286,7 +282,7 @@ test("example from the spec: missing the last letter asks 3 to 5 others, then it
   let others = 0;
   for (;;) {
     const { item } = ask(s, "correct", rng);
-    s.streak = 0;
+    s.steps = 0;
     if (item.key === "Z") break;
     others++;
     assert.ok(others <= 5, "Z should be back after at most 5 others");
@@ -314,7 +310,7 @@ test("the same item is never asked twice in a row, over thousands of random ques
 
 test("the same item is not asked straight after a 'Let's try again'", () => {
   const rng = seeded(14);
-  const s = E.createState();
+  const s = E.createState({ level: 1, difficulty: 2 });
   let lastKey;
   for (let i = 0; i < 3; i++) lastKey = ask(s, "incorrect", rng).item.key;
   const next = E.nextQuestion(s, rng);
@@ -341,62 +337,32 @@ test("tiny pools do not hang or crash", () => {
 test("progress round-trips through toProgress and createState", () => {
   const s = E.createState();
   const rng = seeded(16);
-  for (let i = 0; i < 5; i++) ask(s, "correct", rng); // now on D2
+  for (let i = 0; i < GOAL; i++) ask(s, "correct", rng); // now on D2
   ask(s, "correct", rng);
   const saved = JSON.parse(JSON.stringify(E.toProgress(s)));
   const back = E.createState(saved);
   assert.equal(E.currentDifficulty(back).id, 2);
-  assert.equal(back.covered["1:1"].length, 5);
+  assert.equal(back.covered["1:1"].length, GOAL);
   assert.equal(back.covered["1:2"].length, 1);
   assert.equal(back.wrongInARow, 0);
   assert.equal(back.streak, 0);
 });
 
-test("a reloaded phone can resume the same question with the same streak and chase distance", () => {
-  const s = E.createState();
-  const rng = seeded(17);
-  ask(s, "correct", rng);
-  ask(s, "incorrect", rng);
-  const item = E.nextQuestion(s, rng);
-  const snap = JSON.parse(JSON.stringify(E.snapshotAttempt(s)));
-
-  const fresh = E.createState(E.toProgress(s)); // what a reload rebuilds from the server
-  assert.equal(fresh.wrongInARow, 0);
-  const back = E.resumeAt(fresh, snap, item.key);
-  assert.equal(back.key, item.key);
-  assert.equal(fresh.wrongInARow, 1);
-  assert.equal(fresh.streak, 0);
-  assert.deepEqual(fresh.missed, s.missed);
-  // and the verdict can now be applied as normal
-  assert.deepEqual(types(E.applyVerdict(fresh, "correct", rng)), ["correct"]);
-  assert.equal(E.resumeAt(fresh, snap, "not-an-item"), null);
-});
-
-test("items carry a spoken form: letter names like 'ay' and 'bee'", () => {
+test("letter names are spelled out for the phone's voice", () => {
   const items = E.poolOf(E.createState());
   assert.equal(items.length, 26);
   assert.equal(items[0].display, "A");
-  assert.equal(items[0].spoken, "ay");
-  assert.equal(items[1].spoken, "bee");
-  assert.equal(E.normalizeItem("w").spoken, "double you");
-  assert.equal(E.normalizeItem({ display: "cat", spoken: "kat" }).spoken, "kat");
+  assert.deepEqual(["A", "b", "S", "w"].map((l) => E.normalizeItem(l).heard), ["ay", "bee", "ess", "double you"]);
 });
 
-test("every item in every level has a picture clue for when a child is stuck", () => {
-  for (const level of E.LEVELS) {
-    for (const diff of level.difficulties) {
-      const pool = E.poolOf(E.createState({ level: level.id, difficulty: diff.id }));
-      for (const it of pool) assert.ok(it.clue, `level ${level.id} difficulty ${diff.id} item ${it.display} has no clue`);
-    }
-  }
-  assert.equal(E.normalizeItem("H").clue, "🐎");
-  assert.equal(E.normalizeItem("a").clue, "🍎");
-});
-
-test("the example word in a sound matches its picture clue", () => {
-  const b = E.poolOf(E.createState({ level: 2, difficulty: 2 }))[0];
-  assert.equal(b.spoken, "buh, ball");
-  assert.equal(b.clue, "⚽");
+test("every question in every level has a recording slot, and each slot is listed once", () => {
+  const ids = E.VOICES.flatMap((g) => g.clips.map((c) => c.voice));
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ids) assert.match(id, /^[a-z-]+$/);
+  const used = new Set(E.LEVELS.flatMap((l) => l.difficulties.flatMap((d) => d.items.map((i) => E.normalizeItem(i).voice))));
+  assert.deepEqual([...used].sort(), [...ids].sort());
+  for (const id of ids) assert.ok(require("node:fs").existsSync(`${__dirname}/../public/voices/${id}.mp3`), `no default clip for ${id}: run node tools/default-voices.mjs`);
+  assert.equal(E.normalizeItem("A").voice, E.normalizeItem("a").voice, "A and a have the same name");
 });
 
 test("level config is data-driven: unknown saved level/difficulty fall back safely", () => {
@@ -405,26 +371,14 @@ test("level config is data-driven: unknown saved level/difficulty fall back safe
   assert.equal(E.currentDifficulty(s).id, 1);
 });
 
-test("sound stages are marked so the game can show 'say the sound', and letter-name stages are not", () => {
-  const modes = E.LEVELS.map((l) => l.difficulties.map((d) => d.mode || "name").join("/"));
-  assert.deepEqual(modes, ["name/name", "name/sound", "sound/sound", "sound/name"]);
-  const b = E.poolOf(E.createState({ level: 2, difficulty: 2 }))[0];
-  assert.equal(b.say, "buh");
-  assert.equal(b.example, "ball");
-});
-
-test("listening questions: three different choices, the right one included, never two that sound alike", () => {
+test("every question: three different choices, the right one included, never two that sound alike", () => {
   const rng = seeded(31);
-  let asked = 0, listened = 0;
   for (const level of E.LEVELS) for (const diff of level.difficulties) {
     assert.ok(diff.listen, `level ${level.id} difficulty ${diff.id} has listening config`);
     const s = E.createState({ level: level.id, difficulty: diff.id });
     for (let i = 0; i < 400; i++) {
-      const it = E.nextQuestion(s, rng); asked++;
-      s.streak = 0;
-      assert.ok(["say", "listen"].includes(it.kind));
-      if (!it.listen) { E.applyVerdict(s, "correct", rng); continue; }
-      listened++;
+      const it = E.nextQuestion(s, rng);
+      s.steps = 0;
       assert.equal(it.choices.length, 3);
       assert.equal(new Set(it.choices.map((c) => c.key)).size, 3, "choices are different");
       assert.ok(it.choices.some((c) => c.key === it.key), "the right answer is among them");
@@ -436,8 +390,6 @@ test("listening questions: three different choices, the right one included, neve
       E.applyVerdict(s, "correct", rng);
     }
   }
-  const rate = listened / asked;
-  assert.ok(rate > 0.25 && rate < 0.5, "about a third to a half are tap questions, the rest say-it: " + rate);
 });
 
 test("letters that sound alike are never offered together (B D P T V, M N, F S...)", () => {
@@ -453,61 +405,10 @@ test("letters that sound alike are never offered together (B D P T V, M N, F S..
   }
 });
 
-test("tiny pools just skip listening", () => {
-  const levels = [{ id: 1, name: "T", difficulties: [{ id: 1, name: "t", items: ["a", "b"], listen: { prompt: "x", group: (it) => it.key } }] }];
-  const s = E.createState({}, levels), rng = seeded(33);
-  for (let i = 0; i < 50; i++) { const it = E.nextQuestion(s, rng); assert.ok(!it.listen); E.applyVerdict(s, "incorrect", rng); if (s.status !== "playing") break; }
-});
-
-test("mix and match: say-it and listen questions both appear, and never two tap questions in a row", () => {
-  const rng = seeded(41), kinds = { say: 0, listen: 0 };
-  const s = E.createState({ level: 1, difficulty: 1 });
-  let prevTap = false;
-  for (let i = 0; i < 600; i++) {
-    const it = E.nextQuestion(s, rng); kinds[it.kind]++;
-    assert.ok(["say", "listen"].includes(it.kind), "only say-it and listen questions exist");
-    assert.ok(!(prevTap && it.listen), "two tap questions in a row at " + i);
-    prevTap = it.listen; s.streak = 0; E.applyVerdict(s, "correct", rng);
-  }
-  assert.ok(kinds.say > kinds.listen, "more say-it than listening: " + JSON.stringify(kinds));
-  assert.ok(kinds.listen > 60, "listening is common enough: " + JSON.stringify(kinds));
-});
-
-test("in the letter stages the game says the letter's name spelled out and the question is only written", () => {
-  const rng = seeded(44), s = E.createState({ level: 1, difficulty: 1 });
-  let seen = 0;
-  for (let i = 0; i < 200 && seen < 5; i++) {
-    const it = E.nextQuestion(s, rng);
-    if (it.listen) { seen++; assert.equal(it.prompt, "Which letter is this?"); assert.equal(it.ask, it.heard); }
-    s.streak = 0; E.applyVerdict(s, "correct", rng);
-  }
-  assert.ok(seen >= 5);
-  assert.equal(E.normalizeItem("S").heard, "ess");
-});
-
-
 test("a vowel listening question never offers two tiles that both read 'a' (long a and short a)", () => {
   const rng = seeded(43), s = E.createState({ level: 3, difficulty: 2 });
   for (const it of E.poolOf(s)) for (let i = 0; i < 50; i++) {
     const ch = E.listenChoices(s, it, rng);
     assert.equal(new Set(ch.map((c) => c.display)).size, 3);
   }
-});
-
-test("the first question of every stage is a listening one, and never more than two say-it questions in a row", () => {
-  for (const level of E.LEVELS) for (const diff of level.difficulties) {
-    const rng = seeded(50 + level.id * 10 + diff.id), s = E.createState({ level: level.id, difficulty: diff.id });
-    assert.ok(E.nextQuestion(s, rng).listen, "first question of level " + level.id + " difficulty " + diff.id);
-    E.applyVerdict(s, "correct", rng);
-    let sayRun = 0;
-    for (let i = 0; i < 300; i++) {
-      const it = E.nextQuestion(s, rng); sayRun = it.listen ? 0 : sayRun + 1;
-      assert.ok(sayRun <= 2, "three say-it questions in a row");
-      s.streak = 0; E.applyVerdict(s, "correct", rng);
-    }
-  }
-  // a repeated stage starts with a listening question again
-  const rng = seeded(60), s = E.createState();
-  for (let i = 0; i < 3; i++) { E.nextQuestion(s, rng); E.applyVerdict(s, "incorrect", rng); }
-  assert.ok(E.nextQuestion(s, rng).listen);
 });
