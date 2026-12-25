@@ -121,11 +121,11 @@ const MODELS = {
   coin: shape([[0, 0, 0, .34, .46, .12, "#FFC928"], [0, -.06, 0, .2, .58, .12, "#FFC928"], [0, .1, .01, .12, .26, .13, "#FFF0A0"]]),
 };
 
-/** What drives along the lanes: everything in one lane goes at that lane's speed (rows per second). */
-const MOTORS = { speed: 3.4, kinds: MODELS.vehicles }, CYCLES = { speed: 2.4, kinds: MODELS.cycles };
+/** What drives along the lanes, in groups: every lane is a mix, and each group turns up equally often. */
+const CARS_ONLY = MODELS.vehicles.slice(0, 3);
 const TRAFFIC = {
-  road: [MOTORS, MOTORS, CYCLES, { speed: 1.6, kinds: [MODELS.cow, MODELS.buffalo, MODELS.goat] }, { speed: 1.8, kinds: [MODELS.bullockCart, MODELS.thela] }],
-  campus: [CYCLES, { speed: 3, kinds: MODELS.vehicles.slice(0, 3) }],
+  road: [MODELS.vehicles, MODELS.cycles, [MODELS.cow, MODELS.buffalo, MODELS.goat], [MODELS.bullockCart, MODELS.thela]],
+  campus: [CARS_ONLY, MODELS.cycles],
 };
 
 /** The ground of one row. Neighbouring rows get slightly different shades, like a board. */
@@ -230,7 +230,8 @@ export function createWorld(canvas) {
   scene.add(sky, sun, sun.target);
 
   const LEAP = .5, STUMBLE = 1.15; // seconds
-  const CARS = 8, CLEAR = 1.7; // rows between cars, and how close one may come to somebody it gives way to
+  const LANE = 48, CARS = 6, GAP = 4.6; // a lane goes round in this many rows, with this many cars, at least this far apart (the rest is shared out unevenly)
+  const CLEAR = 1.7;           // how close a car may come to somebody it gives way to
   const TOUCH = .15;           // this near a car's bumper counts as a hit (forgiving: the runner is wider)
   let W = 390, H = 844;
   let runner = person("boy"), look = "boy";
@@ -311,10 +312,12 @@ export function createWorld(canvas) {
     if (type === "road") { if (!isRoad(n - 1)) stops.push(n - 1); stops.push(n); }
     if (landmark) group.add(landmark);
     else if (type === "road") {
-      const dir = Math.random() < .5 ? 1 : -1, lane = pick(TRAFFIC[place]);
-      row.traffic = { dir, off: between(0, CARS), speed: lane.speed * between(.85, 1.15), list: [-3, -2, -1, 0, 1, 2].map((i) => {
-        const v = mesh(pick(lane.kinds), 0, -.08, 0); v.rotation.y = dir > 0 ? 0 : Math.PI; v.geometry.computeBoundingBox();
-        v.userData = { at: i * CARS + between(-1, 1), half: v.geometry.boundingBox.max.x }; group.add(v); return v;
+      const dir = Math.random() < .5 ? 1 : -1, extra = Array.from({ length: CARS }, () => Math.random() ** 2), spare = (LANE - CARS * GAP) / extra.reduce((a, b) => a + b);
+      let at = between(0, LANE), last;
+      row.traffic = { dir, off: 0, speed: between(1.9, 3.7), beat: between(.7, 1.3), list: extra.map((e) => {
+        let kind; do kind = pick(pick(TRAFFIC[place])); while (kind === last); // never two the same in a row
+        const v = mesh(last = kind, 0, -.08, 0); v.rotation.y = dir > 0 ? 0 : Math.PI; kind.computeBoundingBox();
+        v.userData = { at, half: kind.boundingBox.max.x }; at += GAP + e * spare; group.add(v); return v;
       }) };
     } else (place === "road" ? roadRow : campusRow)(group, n, type);
     scene.add(group); rows.set(n, row); nextRow = n + 1;
@@ -374,7 +377,7 @@ export function createWorld(canvas) {
 
   /* ---- traffic */
   /** How far a car is past the path, in the direction it drives (minus: still coming). */
-  const along = (t, v) => { const all = CARS * t.list.length; return (((t.off + v.userData.at + all / 2) % all) + all) % all - all / 2; };
+  const along = (t, v) => (((t.off + v.userData.at + LANE / 2) % LANE) + LANE) % LANE - LANE / 2;
   /** Cars slow down or hurry a little so that they never touch the teacher, or the runner behind the menu. */
   function giveWay(n, t, at, dt) {
     const away = n - at;
@@ -385,7 +388,7 @@ export function createWorld(canvas) {
     if (Math.abs(near) < CLEAR) t.off += ((near < 0 ? -CLEAR : CLEAR) - near) * Math.min(1, dt / Math.max(eta, dt));
   }
   function drive(n, t, dt) {
-    let v = t.speed * world.traffic;
+    let v = t.speed * world.traffic * (1 + .4 * Math.sin(time * t.beat + t.beat * 99)); // hurries and dawdles
     if (n === from && dist < n + .6) { // the runner stands here: the next car takes its time, and arrives when patience runs out
       const free = Math.min(...t.list.map((c) => -along(t, c) - c.userData.half - TOUCH).filter((k) => k > 0));
       v = Math.min(v, free / Math.max(world.patience, .001));

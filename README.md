@@ -15,7 +15,8 @@ The teacher can record their own voice for everything the child hears.
   teacher behind you.
 - **Right answer:** one stop forward (from the kerb into the lane, on to the next lane, or off the road and
   on to the next kerb), a coin, a little more speed, one step along the journey bar. **10 steps** finish a stage.
-- **Traffic:** hop into a lane as something drives past and it hits you, so wait for a gap. Once a child is
+- **Traffic:** hop into a lane as something drives past and it hits you, so wait for a gap. Every lane is a mix, with uneven gaps and
+  changing speeds. Once a child is
   standing in a lane the next vehicle slows down and takes about 8 seconds to arrive (6 in the last stage),
   so there is time to listen and think. It stops while an answer is being shown.
 - **Being hit** costs one of 3 lives and the runner stumbles back to the kerb. Hit on the last life: the level
