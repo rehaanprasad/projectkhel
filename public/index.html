@@ -10,7 +10,7 @@
 <style>
 /* ============================================================================
    Project Khel: styles. Everything is sized in rem. JS sets the root font size
-   from the width of the game frame (390px wide = 16px), so the whole UI scales.
+   from the size of the window (a 390 x 720 phone = 16px), so the whole UI scales.
    ========================================================================== */
 :root {
   --ink: #2B2A4C;
@@ -38,19 +38,8 @@ html, body {
 body { position: fixed; inset: 0; }
 input, button { font-family: inherit; }
 
-/* The game frame: fills a phone; on a laptop it is a centred phone-shaped column. */
-#app {
-  position: absolute; top: 0; height: 100%; left: 50%; transform: translateX(-50%);
-  width: 100vw;
-  overflow: hidden; background: #8ED8F8;
-}
-/* Wider than a phone (laptop, tablet, landscape): a centred phone-shaped column, so the art keeps its proportions. */
-@media (min-aspect-ratio: 3/5) {
-  #app {
-    width: calc(100vh * .5); width: calc(100dvh * .5); max-width: 100vw;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 1rem 3rem rgba(80, 50, 10, .25);
-  }
-}
+/* The game frame fills every screen. The world shows more on a wide one; buttons and forms stay in the middle. */
+#app { position: absolute; inset: 0; overflow: hidden; background: #8ED8F8; }
 canvas#world, canvas#fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 canvas#fx { z-index: 50; pointer-events: none; }
 .px { image-rendering: pixelated; display: block; }
@@ -90,7 +79,10 @@ canvas#fx { z-index: 50; pointer-events: none; }
 .screen {
   position: absolute; inset: 0; z-index: 10; display: none; flex-direction: column;
   padding: calc(var(--sat) + 1rem) calc(var(--sar) + 1.1rem) calc(var(--sab) + 1rem) calc(var(--sal) + 1.1rem);
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
 }
+.screen > * { flex-shrink: 0; }
+.menubtns, .panel { width: 100%; max-width: 26rem; margin-inline: auto; }
 .screen.show { display: flex; }
 .screen.form { justify-content: flex-start; padding-top: calc(var(--sat) + 3.2rem); background: rgba(43, 42, 76, .28); }
 .panel {
@@ -135,7 +127,7 @@ canvas#fx { z-index: 50; pointer-events: none; }
 #hud { position: absolute; left: 0; right: 0; top: calc(var(--sat) + .7rem); z-index: 20; pointer-events: none; display: none; }
 #app.ingame #hud { display: block; }
 #journey {
-  margin: 0 calc(var(--sar) + 4.5rem) 0 calc(var(--sal) + 4.5rem); min-height: max(48px, 3.2rem); padding: .4rem .5rem .25rem;
+  margin: 0 auto; width: calc(100% - var(--sar) - var(--sal) - 9rem); max-width: 30rem; min-height: max(48px, 3.2rem); padding: .4rem .5rem .25rem;
   background: rgba(255, 255, 255, .92); box-shadow: 0 .2rem 0 rgba(0, 0, 0, .2);
 }
 #meter { display: flex; gap: .15rem; }
@@ -149,6 +141,8 @@ canvas#fx { z-index: 50; pointer-events: none; }
 }
 #coins .coinicon { width: .9rem; height: 1.2rem; background: var(--sun); box-shadow: inset -.2rem -.2rem 0 #E39A12, inset .15rem .15rem 0 #FFF1A0; }
 #coins b { font-size: 1.3rem; font-weight: 900; min-width: 1.2rem; }
+#lives { position: absolute; right: calc(var(--sar) + .8rem); top: max(56px, 3.9rem); display: flex; gap: .2rem; background: rgba(255, 255, 255, .92); padding: .3rem .45rem; box-shadow: 0 .15rem 0 rgba(0, 0, 0, .2); }
+#lives .px.gone { filter: grayscale(1); opacity: .3; }
 #coins.pop { animation: coin-pop .35s ease-out; }
 @keyframes coin-pop { 40% { transform: scale(1.3); } }
 
@@ -173,7 +167,7 @@ canvas#fx { z-index: 50; pointer-events: none; }
   font-size: 1.1rem; font-weight: 900; color: #fff; background: var(--purple); box-shadow: 0 .25rem 0 #5E35BF;
 }
 #replay svg { width: 1.7rem; height: 1.7rem; flex: none; }
-#choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; width: 100%; }
+#choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; width: 100%; max-width: 28rem; }
 .choice {
   height: 7.6rem; padding: 0; display: grid; place-items: center; cursor: pointer; background: #fff; border: .25rem solid var(--ink);
   box-shadow: inset 0 -.5rem 0 #DAD5EA, 0 .3rem 0 rgba(0, 0, 0, .25); animation: tile-in .22s steps(5) both;
@@ -182,7 +176,18 @@ canvas#fx { z-index: 50; pointer-events: none; }
 @keyframes tile-in { 0% { transform: translateY(60%) scale(.4); } 70% { transform: translateY(-8%) scale(1.06); } 100% { transform: none; } }
 .choice:active { transform: translateY(.2rem); }
 .choice.right { background: #8BE9A8; box-shadow: inset 0 -.5rem 0 var(--green); }
-.choice.wrong { background: #FFC2AE; box-shadow: inset 0 -.5rem 0 #E8873A; opacity: .75; }
+.choice.wrong { background: #FF8A80; box-shadow: inset 0 -.5rem 0 #D9363E; }
+.told .choice:not(.right):not(.wrong) { opacity: .45; }
+/* a phone on its side: everything in one low row, so the road stays in view */
+@media (max-height: 500px) {
+  #ask { flex-direction: row; justify-content: center; }
+  #choices { width: auto; grid-template-columns: repeat(3, 8rem); }
+  .choice { height: 5.4rem; }
+  #replay { max-width: 11rem; text-align: left; }
+  #banner { top: 12%; font-size: 2rem; }
+  .logo { margin-top: 0; } .logo h1 { flex-direction: row; justify-content: center; } .menubtns { padding-bottom: 0; }
+  #app.ingame #toast { bottom: calc(var(--sab) + 7.5rem); }
+}
 
 /* ------------------------------------------------------------ pop-up cards */
 #card {
@@ -191,7 +196,7 @@ canvas#fx { z-index: 50; pointer-events: none; }
 }
 #card.show { opacity: 1; visibility: visible; }
 #card .box {
-  width: 100%; background: #fff; border-radius: .2rem; padding: 2rem 1.4rem 1.7rem; text-align: center;
+  width: 100%; max-width: 26rem; max-height: 100%; background: #fff; border-radius: .2rem; padding: 2rem 1.4rem 1.7rem; text-align: center;
   box-shadow: 0 .6rem 0 rgba(0, 0, 0, .14); transform: scale(.85); transition: transform .35s cubic-bezier(.2, 1.4, .4, 1);
   display: flex; flex-direction: column; gap: 1rem; align-items: center;
 }
@@ -222,10 +227,12 @@ canvas#fx { z-index: 50; pointer-events: none; }
   display: flex; align-items: center; gap: .6rem; padding: calc(var(--sat) + .7rem) calc(var(--sar) + .9rem) .7rem calc(var(--sal) + .9rem);
   background: #fff; box-shadow: 0 .15rem 0 var(--line);
 }
+.thead { width: 100%; }
+#clips, #tabs, .note, .gate { width: 100%; max-width: 44rem; margin-inline: auto; }
 .thead h2 { margin: 0; flex: 1; font-size: 1.5rem; }
 .thead .btn { min-height: max(48px, 3rem); font-size: 1.05rem; padding: .4rem .9rem; }
 .tscroll {
-  flex: 1; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch;
+  flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch;
   padding: .9rem calc(var(--sar) + .9rem) calc(var(--sab) + 1.2rem) calc(var(--sal) + .9rem);
   display: flex; flex-direction: column; gap: .9rem;
 }
@@ -261,6 +268,7 @@ canvas#fx { z-index: 50; pointer-events: none; }
   <div id="hud" aria-hidden="true">
     <div id="journey"><div id="meter"></div><div id="places"><span id="placeA"></span><span id="placeB"></span></div></div>
     <div id="coins"><span class="coinicon"></span><b id="coinN">0</b></div>
+    <div id="lives"></div>
   </div>
   <div id="banner" role="status"></div>
   <div id="ask">
@@ -353,7 +361,7 @@ canvas#fx { z-index: 50; pointer-events: none; }
 
   <div id="card"><div class="box">
     <svg class="face" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#FFD84D" stroke="#E8A317" stroke-width="4"/><circle cx="35" cy="42" r="6" fill="#2B2A4C"/><circle cx="65" cy="42" r="6" fill="#2B2A4C"/><path d="M30 60 Q50 82 70 60" fill="none" stroke="#2B2A4C" stroke-width="6" stroke-linecap="round"/></svg>
-    <h2>Caught you!</h2><p>Let's try again!</p>
+    <h2 id="cardTitle"></h2><p>Let's try again!</p>
     <button class="btn big green" id="cardBtn">Run again!</button>
   </div></div>
 
@@ -387,15 +395,19 @@ import { tidy, toWav } from "./clip.mjs";
 const E = window.KhelEngine;
 
 /* ------------------------------------------------------------- 1. Settings */
-const BASE_SPEED = 8;          // rows per second on the first road, while running to the next kerb
+const BASE_SPEED = 8;          // rows per second on the first road, while running to the next stop
 const SPEED_STEP = .05;        // each later stage is this much faster...
 const STREAK_SPEED = .04;      // ...and so is each right answer in a row (up to 8)
 const CHASE_SPEED = 1.1;       // everything is faster with a teacher behind you
-const ANSWER_SECONDS = 9;      // waiting this long counts as a miss
+const TRAFFIC_STEP = .06;      // the traffic also gets this much faster with each stage
+const KERB_SECONDS = 12;       // on the kerb: time to think AND to wait for a gap. After that the answer is shown
+const LANE_SECONDS = 8;        // standing in a lane: this long until the next car arrives...
+const LANE_STEP = .25;         // ...and this much less with each stage
 const CREEP = 2;               // rows the view moves on in that time, so the runner slides down the screen
 const REPEAT_AFTER = 4.5;      // seconds before the question is said again
-const GAPS = [4, 3, 2, .9]; // rows between runner and teacher after 0, 1, 2 and 3 (caught) misses in a row
-const RIGHT_PAUSE = 220;       // milliseconds before the next question (after a wrong answer: when the runner is back on the kerb)
+const GAPS = [4, 3, 2, .9]; // rows between runner and teacher with 3, 2, 1 and 0 (caught) lives left
+const RIGHT_PAUSE = 220;       // milliseconds before the next question
+const WRONG_PAUSE = 1800;      // ...and after a wrong answer, while the right one is shown and said again
 
 /* -------------------------------------------------------------- 2. Helpers */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -516,9 +528,9 @@ const Sfx = (() => {
       tone(1568, .62, .5, { gain: .08 }); tone(2093, .74, .5, { gain: .06 });
     },
     gentle() { tone(294, 0, .45, { gain: .2, lowpass: 700, slideTo: 247 }); tone(220, .2, .6, { gain: .16, lowpass: 600, slideTo: 196 }); }, // soft, low, no buzzer
-    nearMiss() { // beep beep! ...and a soft thump as the runner lands
+    bump() { // beep beep! ...and a soft thump as the runner lands
       [0, .16].forEach((t) => { tone(392, t, .12, { type: "square", gain: .05, lowpass: 1500 }); tone(494, t, .12, { type: "square", gain: .05, lowpass: 1500 }); });
-      tone(170, .5, .25, { type: "square", gain: .1, lowpass: 600, slideTo: 90 });
+      tone(170, .38, .25, { type: "square", gain: .1, lowpass: 600, slideTo: 90 });
     },
     whistle() { [0, .22, .44].forEach((t) => { tone(2100, t, .16, { type: "square", gain: .05 }); tone(2230, t, .16, { type: "square", gain: .05 }); }); }, // the teacher!
     speak(text, slow) { // slow: stretch a single sound (aaa, mmm) instead of clipping it
@@ -658,6 +670,7 @@ const HUD = {
     app.classList.toggle("chase", chase);
     $("#placeA").textContent = chase ? "Ashoka" : "Asawarpur"; $("#placeB").textContent = chase ? "Get away!" : "Ashoka";
   },
+  lives(n) { $$("#lives .px").forEach((h, i) => h.classList.toggle("gone", i >= n)); },
   coins(n, pop) {
     $("#coinN").textContent = n;
     if (pop) { const c = $("#coins"); c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); }
@@ -673,11 +686,17 @@ function pixelText(text, color, size) {
   return c;
 }
 
+function heart() {
+  const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = 7; c.height = 6; c.className = "px"; c.style.width = "1.4rem"; c.style.height = "1.2rem";
+  x.fillStyle = "#E5484D"; [[1, 0, 2, 1], [4, 0, 2, 1], [0, 1, 7, 2], [1, 3, 5, 1], [2, 4, 3, 1], [3, 5, 1, 1]].forEach((r) => x.fillRect(...r));
+  return c;
+}
+
 /* --------------------------------------------------- 7. Game controller */
 /*
- * All rules come from KhelEngine. This section only decides what to show and when. The runner waits at
- * the kerb: a right tap runs across the road to the next kerb (the next letters are already there), a
- * wrong one steps out, is nearly hit by a car, and stumbles back.
+ * All rules come from KhelEngine. This section only decides what to show and when. A right tap moves the
+ * runner one stop: into the next lane, or off the road and on to the next kerb. When to tap matters: the
+ * traffic is real. A wrong tap moves nothing and shows the answer. A hit (hitByCar) costs a life.
  *   road (Asawarpur) -> through the gate -> campus, with the teacher chasing -> level complete
  */
 const Glyphs = window.KhelGlyphs;
@@ -685,6 +704,8 @@ let World = null; // made in boot(); stays null on a phone without 3D
 const CANCEL = { cancelled: true };
 const Game = { tok: 0, state: null, item: null, open: false, t: 0, repeated: false, coins: 0 };
 const wait = (tok, ms) => new Promise((res, rej) => setTimeout(() => (tok === Game.tok ? res() : rej(CANCEL)), ms));
+const stageNo = () => Game.state.levelIndex * 2 + Game.state.diffIndex; // 0 is the first road
+const teacherGap = () => GAPS[E.RULES.LIVES - Game.state.lives];
 const chasing = () => !!E.currentDifficulty(Game.state).chase;
 
 function stopGame() {
@@ -694,8 +715,8 @@ function stopGame() {
 }
 /** Later stages are faster, a chase is faster, and right answers in a row are faster still. */
 function setSpeed() {
-  const S = Game.state, stage = S.levelIndex * 2 + S.diffIndex;
-  World.speed = BASE_SPEED * (1 + SPEED_STEP * stage) * (1 + STREAK_SPEED * Math.min(S.streak, 8)) * (chasing() ? CHASE_SPEED : 1);
+  World.speed = BASE_SPEED * (1 + SPEED_STEP * stageNo()) * (1 + STREAK_SPEED * Math.min(Game.state.streak, 8)) * (chasing() ? CHASE_SPEED : 1);
+  World.traffic = 1 + TRAFFIC_STEP * stageNo();
 }
 
 async function play() {
@@ -720,12 +741,12 @@ async function play() {
 /** Begin the current stage from its start: the Asawarpur sign, or the Ashoka gate. */
 async function startStage(tok) {
   const S = Game.state;
-  World.reset(chasing() ? "campus" : "road");
+  World.reset(chasing() ? "campus" : "road", E.currentDifficulty(S).roads);
   await beginQuestions(tok, E.currentLevel(S).name + "\n" + E.currentDifficulty(S).kid);
 }
 async function beginQuestions(tok, title) {
   const S = Game.state, chase = chasing();
-  HUD.places(chase); HUD.journey(0); Sfx.chase(chase); setSpeed();
+  HUD.places(chase); HUD.journey(0); HUD.lives(S.lives); Sfx.chase(chase); setSpeed();
   for (const it of E.poolOf(S)) Voice.get(it.voice); // load the recordings before they are needed
   if (chase) { World.gap = GAPS[0]; Sfx.whistle(); banner("Teacher!\nRUN!", true); await wait(tok, 1300); }
   banner(title); await wait(tok, 800);
@@ -734,10 +755,10 @@ async function beginQuestions(tok, title) {
 
 function ask() {
   const S = Game.state, item = Game.item = E.nextQuestion(S), box = $("#choices");
-  box.innerHTML = ""; $("#prompt").textContent = item.prompt;
+  box.innerHTML = ""; box.classList.remove("told"); $("#prompt").textContent = item.prompt;
   for (const c of item.choices) {
     const b = document.createElement("button"); b.type = "button"; b.className = "choice"; b.dataset.key = c.key; b.setAttribute("aria-label", c.display);
-    b.append(pixelText(c.display, "#2B2A4C", c.display.length > 1 ? .145 : .2));
+    b.append(pixelText(c.display, "#2B2A4C", c.display.length > 1 ? .13 : .2));
     b.addEventListener("click", () => { if (Game.t > .15) answer(c.key); }); // a double tap must not answer the next question
     box.append(b);
   }
@@ -745,24 +766,26 @@ function ask() {
   Game.t = 0; Game.repeated = false; Game.open = true;
   setSpeed(); Voice.say(item);
 }
-/** Every frame while a question is open: say it again after a while, move the view on as the time runs out, and in a chase let the teacher creep up. */
+/** Every frame while a question is open: say it again after a while, bring the traffic or the end of the time closer, move the view on, and in a chase let the teacher creep up. */
 function questionTick(dt) {
-  if (!Game.open) return;
-  Game.t += dt;
+  if (!Game.open) { if (World) World.patience = Infinity; return; } // the traffic waits while an answer is shown
+  const lane = World.onRoad, limit = lane ? LANE_SECONDS - LANE_STEP * stageNo() : KERB_SECONDS;
+  Game.t += dt; World.patience = Math.max(0, limit - Game.t);
   if (!Game.repeated && Game.t > REPEAT_AFTER) { Game.repeated = true; Voice.say(Game.item); }
-  World.creep = CREEP * Game.t / ANSWER_SECONDS;
-  if (chasing()) { const w = Game.state.wrongInARow; World.gap = lerp(GAPS[w], GAPS[w + 1], Game.t / ANSWER_SECONDS); }
-  if (Game.t >= ANSWER_SECONDS) answer(null);
+  const k = Math.min(1, Game.t / limit); World.creep = CREEP * k;
+  if (chasing()) World.gap = lerp(teacherGap(), GAPS[E.RULES.LIVES - Game.state.lives + 1], k);
+  if (!lane && k === 1) answer(null); // in a lane there is a car instead
 }
 
 /** The child tapped `key` (null: ran out of time). */
 async function answer(key) {
   if (!Game.open) return;
   Game.open = false; World.creep = 0;
-  const tok = Game.tok, S = Game.state, item = Game.item, right = key === item.key, chase = chasing();
+  const tok = Game.tok, S = Game.state, item = Game.item, right = key === item.key;
   const { events } = E.applyVerdict(S, right ? "correct" : "incorrect");
   if (right) Game.coins++;
   Sync.save(Object.assign(E.toProgress(S), { coins: Game.coins }));
+  $("#choices").classList.toggle("told", !right);
   for (const b of $$(".choice")) { if (b.dataset.key === item.key) b.classList.add("right"); else if (b.dataset.key === key) b.classList.add("wrong"); }
   const last = events[events.length - 1];
   if (right) {
@@ -770,32 +793,43 @@ async function answer(key) {
     const p = World.runnerAt(); Fx.burst(p.x, p.y, 12);
   }
   HUD.journey(last.type === "difficultyComplete" || last.type === "levelComplete" ? E.RULES.GOAL : S.steps);
-  if (chase) World.gap = right ? GAPS[0] + 1 : GAPS[events[0].wrongInARow];
+  if (last.type === "correct" && chasing()) World.gap = teacherGap() + 1;
   try {
-    if (right) await wait(tok, RIGHT_PAUSE);
-    else {
-      while (World.running) await wait(tok, 30); // answered on the run: reach the kerb first
-      Sfx.nearMiss(); World.trip();
-      while (World.tripping) await wait(tok, 30);
-    }
+    if (right) {
+      await wait(tok, RIGHT_PAUSE);
+      while (World.onRoad && World.running) await wait(tok, 30); // a car may hit the runner on the way in: that ends this (new token)
+    } else { Voice.say(item); await wait(tok, WRONG_PAUSE); }
     if (last.type === "difficultyComplete") await reachAshoka(tok);
-    else if (last.type === "repeatStage") await caught(tok);
     else if (last.type === "levelComplete") levelDone(last);
     else ask();
   } catch (e) { if (e !== CANCEL) throw e; }
 }
 
+/** Traffic hit the runner (World calls this). It flies back `rows` to the kerb. */
+async function hitByCar(rows) {
+  const tok = ++Game.tok, S = Game.state, chase = chasing(); // the new token stops whatever answer() was waiting for
+  Game.open = false; World.creep = 0; Voice.stop(); $("#ask").classList.remove("show"); Sfx.bump();
+  const { events } = E.applyHit(S, rows), lost = events.length > 1;
+  HUD.lives(events[0].lives); HUD.journey(S.steps); Sync.save(Object.assign(E.toProgress(S), { coins: Game.coins }));
+  if (chase) World.gap = GAPS[E.RULES.LIVES - events[0].lives];
+  if (!lost) banner("Bump!");
+  try {
+    while (World.tripping) await wait(tok, 30);
+    if (lost) await gameOver(tok, chase); else ask();
+  } catch (e) { if (e !== CANCEL) throw e; }
+}
+
 async function reachAshoka(tok) {
   $("#ask").classList.remove("show"); Voice.stop(); Sfx.fanfare(); Fx.confetti(); banner("Here comes\nAshoka!");
-  World.speed = 12; World.openGate();
+  World.speed = 12; World.openGate(E.currentDifficulty(Game.state).roads);
   while (World.running) await wait(tok, 60); // through the gate
   await beginQuestions(tok, E.currentDifficulty(Game.state).kid);
 }
-/** Three misses in a row: a friendly game of tag, then back to the start of the road. */
-async function caught(tok) {
-  $("#ask").classList.remove("show"); Voice.stop(); Sfx.chase(false);
-  World.mode = "cheer"; Sfx.gentle();
-  await wait(tok, 1100);
+/** No lives left: in Ashoka a friendly game of tag, then back to the start of the road. */
+async function gameOver(tok, chase) {
+  Sfx.chase(false); Sfx.gentle();
+  if (chase) { World.mode = "cheer"; await wait(tok, 1100); }
+  $("#cardTitle").textContent = chase ? "Caught you!" : "No lives left!";
   $("#card").classList.add("show");
   await new Promise((res) => { $("#cardBtn").onclick = res; });
   Sfx.unlock(); $("#card").classList.remove("show");
@@ -820,8 +854,8 @@ function frame(ts) {
 function startLoop() { if (loopOn || !World) return; loopOn = true; lastTs = performance.now(); requestAnimationFrame(frame); }
 function stopLoop() { loopOn = false; }
 function resize() {
-  const r = app.getBoundingClientRect(), w = Math.max(240, r.width), h = Math.max(360, r.height);
-  document.documentElement.style.fontSize = (16 * clamp(w / 390, .8, 1.35)).toFixed(2) + "px";
+  const w = Math.max(240, app.clientWidth), h = Math.max(240, app.clientHeight);
+  document.documentElement.style.fontSize = (16 * clamp(Math.min(w / 390, h / 720), .8, 1.7)).toFixed(2) + "px";
   if (World) World.resize(w, h);
   Fx.resize(w, h, Math.min(window.devicePixelRatio || 1, 2));
 }
@@ -843,7 +877,7 @@ function renderMenu() {
 }
 function goMenu() {
   stopGame(); renderMenu(); showScreen("menu");
-  if (World) { World.reset("road"); World.speed = 3; World.jog(); } // the runner jogs behind the menu
+  if (World) { World.reset("road"); World.speed = 3; World.traffic = 1; World.jog(); } // the runner jogs behind the menu
 }
 
 function setMsg(el, text, ok) { el.textContent = text || ""; el.classList.toggle("ok", !!ok); }
@@ -1033,12 +1067,14 @@ const Voices = {
 async function boot() {
   try { World = createWorld($("#world")); } catch (e) { console.error(e); }
   $("#title").append(pixelText("Project", "#FFFFFF", .22), pixelText("Khel", "#FFC93C", .34));
+  if (World) World.onHit = hitByCar;
+  $("#lives").append(...Array.from({ length: E.RULES.LIVES }, heart));
   $("#meter").innerHTML = "<i></i>".repeat(E.RULES.GOAL);
   wireForms(); Voices.init();
   resize(); window.addEventListener("resize", resize); window.addEventListener("orientationchange", () => setTimeout(resize, 200));
   // phones: no pinch zoom, no pull-to-refresh, no rubber-banding (the teacher list is allowed to scroll)
   document.addEventListener("gesturestart", (e) => e.preventDefault());
-  document.addEventListener("touchmove", (e) => { if (!e.target.closest(".scroll")) e.preventDefault(); }, { passive: false });
+  document.addEventListener("touchmove", (e) => { if (!e.target.closest(".screen")) e.preventDefault(); }, { passive: false });
   document.addEventListener("pointerdown", () => Sfx.unlock(), { once: true });
   window.addEventListener("online", () => { if (Sync.pending && !Sync.running) Sync.run(); });
   goMenu();

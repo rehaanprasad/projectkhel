@@ -2,18 +2,18 @@
  * Project Khel: the 3D world (all artwork lives here).
  *
  * A Crossy-Road-style world of boxes, drawn small and scaled up so the pixels show. The runner hops
- * along rows of ground ("n" = row number = distance from the start), from kerb to kerb: it only moves
- * when the game calls leap(). Two places so far, both
- * PLACEHOLDERS: the road from Asawarpur, and the Ashoka campus behind the gate.
+ * along rows of ground ("n" = row number = distance from the start). It stops at the kerb before each road
+ * and on every lane, and only moves when the game calls leap(). Traffic in its lane can hit it: see onHit
+ * and patience. Two places so far, both PLACEHOLDERS: the road from Asawarpur, and the Ashoka campus behind the gate.
  *
  * To change the look: MODELS (everything standing on the ground), PEOPLE, and the two functions
  * roadRow / campusRow that decide what goes on each row. No game rules in here.
  */
 import * as THREE from "./vendor/three.module.min.js";
 
-const PIXELS_WIDE = 230;   // the picture is drawn this many pixels wide, then scaled up
-const VIEW_WIDTH = 8.6;    // how many rows' width fits across the screen
-const AHEAD = 19, BEHIND = 13; // rows kept in front of and behind the runner
+const PIXEL = 8.6 / 230;   // the size of one drawn pixel, in rows; the picture is then scaled up
+const AHEAD = 19, BEHIND = 15; // rows kept in front of and behind the runner
+const GAP_MIN = .9;        // the teacher never overlaps the runner
 const NO_TEACHER = 13;     // a gap this big is off the screen
 const CAMERA = new THREE.Vector3(3.2, 13, 10);
 
@@ -53,7 +53,15 @@ const house = (wall, roof, door) => shape([
   [-.55, 0, 1.1, .55, 1, .08, door], [.6, .6, 1.1, .6, .5, .08, "#7FC4DE"],
 ]);
 const wheels = (xs, z, r) => xs.flatMap((x) => [[x, 0, z, r, r, .12, "#1D1D26"], [x, 0, -z, r, r, .12, "#1D1D26"]]);
-// Vehicles face +x.
+// Vehicles and animals face +x.
+/** Somebody on a bicycle, facing +x. */
+const cyclist = (shirt, trousers, frame, extra = []) => shape([
+  ...[-.46, .46].map((x) => [x, 0, 0, .44, .44, .07, "#1D1D26"]), ...[-.46, .46].map((x) => [x, .14, 0, .16, .16, .09, "#C9CDD6"]),
+  [0, .34, 0, .8, .08, .08, frame], [-.22, .4, 0, .08, .24, .08, frame], [.42, .4, 0, .08, .42, .08, frame], [.42, .8, 0, .08, .06, .5, "#30343B"], [-.22, .62, 0, .3, .07, .2, "#30343B"],
+  [-.02, .3, .13, .14, .4, .12, trousers], [-.02, .42, -.13, .14, .28, .12, trousers], [-.14, .68, 0, .34, .46, .36, shirt], [.14, .94, .2, .42, .1, .1, shirt], [.14, .94, -.2, .42, .1, .1, shirt],
+  [-.08, 1.14, 0, .4, .36, .4, "#B97A4E"], [-.1, 1.46, 0, .46, .13, .46, "#2A1D18"], [.13, 1.3, .1, .04, .09, .07, "#2B2A3C"], [.13, 1.3, -.1, .04, .09, .07, "#2B2A3C"], ...extra,
+]);
+const legs = (xs, z, h, colour) => xs.flatMap((x) => [[x, 0, z, .13, h, .13, colour], [x, 0, -z, .13, h, .13, colour]]);
 const car = (c) => shape([[0, .15, 0, 1.7, .42, .82, c], [-.1, .57, 0, .95, .36, .7, "#BFE6F5"], [-.1, .93, 0, .95, .08, .74, c], [.84, .3, 0, .06, .14, .7, "#FFF3B0"], ...wheels([-.5, .5], .4, .34)]);
 
 const MODELS = {
@@ -67,6 +75,29 @@ const MODELS = {
     [.58, .96, .14, .08, .16, .08, "#4A3A30"], [.58, .96, -.14, .08, .16, .08, "#4A3A30"],
     ...[[-.36, .15], [-.36, -.15], [.36, .15], [.36, -.15]].map(([x, z]) => [x, 0, z, .14, .36, .14, "#E8E0D2"]),
   ]),
+  buffalo: shape([
+    [-.05, .36, 0, 1.15, .56, .56, "#3B3A42"], [.68, .58, 0, .36, .36, .36, "#3B3A42"], [.86, .56, 0, .1, .18, .28, "#6A6670"],
+    [.6, .92, .22, .1, .08, .3, "#D8CFC0"], [.6, .92, -.22, .1, .08, .3, "#D8CFC0"], ...legs([-.45, .38], .17, .38, "#2B2A31"),
+  ]),
+  goat: shape([
+    [0, .3, 0, .62, .32, .3, "#C98F5A"], [.4, .5, 0, .26, .28, .22, "#F3EBDD"], [.36, .78, .07, .07, .16, .06, "#4A3A30"], [.36, .78, -.07, .07, .16, .06, "#4A3A30"],
+    [-.34, .5, 0, .1, .16, .08, "#F3EBDD"], ...legs([-.22, .22], .09, .32, "#8F6139"),
+  ]),
+  bullockCart: shape([
+    [-.75, .42, 0, 1.3, .12, .86, "#A8693E"], [-.75, .54, .4, 1.3, .24, .07, "#8A5230"], [-.75, .54, -.4, 1.3, .24, .07, "#8A5230"], [-.85, .54, 0, .95, .4, .68, "#E3BC4B"],
+    ...wheels([-.75], .5, .72), [.4, .5, 0, 1.2, .07, .07, "#8A5230"],
+    [-.2, .54, 0, .3, .5, .36, "#F7F7F2"], [-.2, 1.04, 0, .3, .28, .3, "#B97A4E"], [-.2, 1.3, 0, .4, .16, .4, "#E5484D"], // the driver and his turban
+    [.8, .36, 0, .85, .46, .46, "#F4EEE2"], [1.32, .6, 0, .3, .32, .3, "#F4EEE2"], [1.26, .9, .13, .07, .26, .07, "#4A3A30"], [1.26, .9, -.13, .07, .26, .07, "#4A3A30"], ...legs([.5, 1.1], .14, .38, "#DDD3C2"),
+  ]),
+  thela: shape([ // a vegetable cart, pushed along
+    [.25, .44, 0, 1.2, .1, .8, "#3E7CB1"], ...wheels([-.1, .6], .42, .42), [0, .54, .18, .4, .2, .34, "#E5484D"], [.5, .54, .18, .4, .2, .34, "#58B14F"], [0, .54, -.2, .4, .2, .34, "#F08A24"], [.5, .54, -.2, .4, .2, .34, "#FFD42E"],
+    [-.72, .34, 0, .3, .5, .36, "#8E5CF7"], [-.72, 0, .1, .15, .36, .13, "#2D3F73"], [-.6, 0, -.1, .15, .36, .13, "#2D3F73"], [-.5, .62, .2, .4, .1, .1, "#B97A4E"], [-.5, .62, -.2, .4, .1, .1, "#B97A4E"],
+    [-.72, .84, 0, .36, .34, .36, "#B97A4E"], [-.72, 1.16, 0, .42, .12, .42, "#2A1D18"],
+  ]),
+  cycles: [
+    cyclist("#FFB52E", "#2D3F73", "#E5484D"), cyclist("#F7F7F2", "#6B4A36", "#1FA05A", [[-.6, .5, 0, .4, .34, .5, "#D9B55B"]]), // one with a basket on the back
+    cyclist("#FF6FA0", "#2E9E8F", "#3B82F6", [[-.42, .72, 0, .2, .4, .34, "#7B5BF2"]]), // one with a school bag
+  ],
   hay: shape([[0, 0, 0, 1.1, .5, 1, "#E3BC4B"], [0, .5, 0, .8, .4, .7, "#D6AB38"], [0, .9, 0, .4, .3, .35, "#C99C2B"]]),
   pump: shape([[0, 0, 0, .7, .1, .7, "#B9B2A6"], [0, .1, 0, .16, .8, .16, "#2F8F6B"], [.2, .65, 0, .3, .1, .1, "#2F8F6B"], [-.25, .85, 0, .5, .07, .07, "#256E54"]]),
   mustard: shape([-3, -2, -1, 0, 1, 2, 3].flatMap((i) => [[i * .55, 0, 0, .3, .42, .4, "#5DA03C"], [i * .55, .42, 0, .36, .18, .46, "#FFD42E"]])),
@@ -78,7 +109,7 @@ const MODELS = {
     shape([[-.35, .3, 0, 1.7, 1, .95, "#F08A24"], [.85, .3, 0, .6, .8, .9, "#2D6CDF"], [1.12, .7, 0, .08, .3, .8, "#BFE6F5"], [-.35, 1.3, 0, 1.72, .08, .97, "#FFD42E"], ...wheels([-.8, .1, .85], .46, .38)]), // painted truck
   ],
   // campus
-  buildings: [3, 4].map((floors) => shape([
+  buildings: [2, 3].map((floors) => shape([
     [0, 0, 0, 3.4, floors * .95, 2.6, "#B5543A"], [0, floors * .95, 0, 3.6, .16, 2.8, "#E8DCC8"],
     ...Array.from({ length: floors }, (_, f) => [-1.15, -.38, .38, 1.15].map((x) => [x, f * .95 + .25, 1.3, .46, .5, .06, "#9ED6EA"])).flat(),
     ...Array.from({ length: floors - 1 }, (_, f) => [0, (f + 1) * .95 - .04, 1.31, 3.4, .08, .08, "#E8DCC8"]),
@@ -90,6 +121,13 @@ const MODELS = {
   coin: shape([[0, 0, 0, .34, .46, .12, "#FFC928"], [0, -.06, 0, .2, .58, .12, "#FFC928"], [0, .1, .01, .12, .26, .13, "#FFF0A0"]]),
 };
 
+/** What drives along the lanes: everything in one lane goes at that lane's speed (rows per second). */
+const MOTORS = { speed: 3.4, kinds: MODELS.vehicles }, CYCLES = { speed: 2.4, kinds: MODELS.cycles };
+const TRAFFIC = {
+  road: [MOTORS, MOTORS, CYCLES, { speed: 1.6, kinds: [MODELS.cow, MODELS.buffalo, MODELS.goat] }, { speed: 1.8, kinds: [MODELS.bullockCart, MODELS.thela] }],
+  campus: [CYCLES, { speed: 3, kinds: MODELS.vehicles.slice(0, 3) }],
+};
+
 /** The ground of one row. Neighbouring rows get slightly different shades, like a board. */
 const GROUND = {
   grass: ["#8BCB57", "#82C24F"], field: ["#A97B4B", "#A07344"], lawn: ["#7CCB66", "#73C15E"], road: ["#565B6B", "#565B6B"],
@@ -98,7 +136,7 @@ const PATH = { grass: ["#DDB67C", "#D5AD72"], field: ["#DDB67C", "#D5AD72"], law
 const groundCache = {};
 function ground(type, odd, lastRoad) {
   return groundCache[type + odd + lastRoad] ||= shape(type === "road"
-    ? [[0, -.5, 0, 44, .42, 1, GROUND.road[odd]], ...(lastRoad ? [] : Array.from({ length: 15 }, (_, i) => [i * 2.2 - 15.4, -.08, -.5, 1, .02, .1, "#F4F1DE"]))]
+    ? [[0, -.5, 0, 44, .42, 1, GROUND.road[odd]], ...(lastRoad ? [] : Array.from({ length: 21 }, (_, i) => [i * 2.2 - 22, -.08, -.5, 1, .02, .1, "#F4F1DE"]))]
     : [[0, -.5, 0, 44, .5, 1, GROUND[type][odd]], [0, -.4, 0, 2.1, .43, 1, PATH[type][odd]]]);
 }
 
@@ -123,7 +161,7 @@ function gate() {
   g.add(mesh(shape([
     [-2.4, 0, 0, .9, 3.6, .9, "#B5543A"], [2.4, 0, 0, .9, 3.6, .9, "#B5543A"], [-2.4, 3.6, 0, 1.1, .2, 1.1, "#E8DCC8"], [2.4, 3.6, 0, 1.1, .2, 1.1, "#E8DCC8"],
     [0, 2.6, 0, 4, 1.1, .8, "#7A1F2B"], [0, 3.7, 0, 4.2, .16, 1, "#E8DCC8"],
-    [-8, 0, 0, 10.4, 1.1, .4, "#C4664A"], [8, 0, 0, 10.4, 1.1, .4, "#C4664A"], [-8, 1.1, 0, 10.4, .14, .5, "#E8DCC8"], [8, 1.1, 0, 10.4, .14, .5, "#E8DCC8"],
+    ...[-12.8, 12.8].flatMap((x) => [[x, 0, 0, 20, 1.1, .4, "#C4664A"], [x, 1.1, 0, 20, .14, .5, "#E8DCC8"]]),
   ])), s);
   return g;
 }
@@ -191,64 +229,62 @@ export function createWorld(canvas) {
   Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 14, bottom: -14, near: 1, far: 50 });
   scene.add(sky, sun, sun.target);
 
-  const LEAP = .5;
-  const TRIP = 1.15, CAR_AT = .56; // seconds: the whole stumble, and when the car passes
-  const CARS = 8, CLEAR = 1.7, CAR_SPEED = 3.5; // rows between cars, how close one may come to somebody on the road, and its speed
-  let W = 390, H = 844, texel = .04;
+  const LEAP = .5, STUMBLE = 1.15; // seconds
+  const CARS = 8, CLEAR = 1.7; // rows between cars, and how close one may come to somebody it gives way to
+  const TOUCH = .15;           // this near a car's bumper counts as a hit (forgiving: the runner is wider)
+  let W = 390, H = 844;
   let runner = person("boy"), look = "boy";
   const teacher = person("teacher"), coin = mesh(MODELS.coin);
   coin.visible = false; scene.add(runner, teacher, coin);
 
   const rows = new Map(); // n -> { group, traffic }
-  let kerbs = [], target = 0; // rows just before a road, where the runner stops; and the one it is running to
-  let nextRow = 0, dist = 0, speed = 0, time = 0, teacherSteps = 0, place = "road", chunk = { type: "grass", left: 3 }, busy = { L: 0, R: 0 }, signAt = 0;
-  let leapT = 0, tripT = TRIP, coinT = 0, gap = NO_TEACHER, turn = 0, creep = 0;
+  let stops = [], target = 0, from = 0; // where the runner stops: kerbs and lanes; the one it is going to; the one it stood on last
+  let nextRow = 0, dist = 0, speed = 0, time = 0, teacherSteps = 0, place = "road", chunk = { type: "grass", left: 3 }, busy = [], signAt = 0, roads = null;
+  let leapT = 0, tripT = STUMBLE, thrown = 0, coinT = 0, gap = NO_TEACHER, turn = 0, creep = 0;
 
   /* What the game sets each moment. */
   const world = {
-    speed: 0,             // rows per second while running to the next kerb
+    speed: 0,             // rows per second while running to the next stop
+    traffic: 1,           // how fast the traffic is (1 = the speeds in TRAFFIC)
+    patience: Infinity,   // seconds until the traffic may reach a runner standing in a lane. Infinity: it waits
+    onHit: null,          // called with the number of rows the runner was thrown back
     gap: NO_TEACHER,      // how many rows behind the teacher should be
     creep: 0,             // how many rows the view is ahead of the runner
     mode: "run",          // "run" | "cheer" (stop and celebrate, facing the player)
     village: 1,           // 1 = in the village, 0 = out in the fields (the look of new road rows)
     NO_TEACHER,
     setLook(who) { if (who === look) return; look = who; scene.remove(runner); runner = person(who); scene.add(runner); },
-    /** Start again: "road" at the Asawarpur sign, or "campus" just inside the gate. */
-    reset(where) {
+    /** Start again: "road" at the Asawarpur sign, or "campus" just inside the gate. `lanes`: how wide each road is (none: endless roads). */
+    reset(where, lanes) {
       for (const r of rows.values()) scene.remove(r.group);
       rows.clear();
-      place = where; dist = target = 0; kerbs = []; nextRow = -BEHIND; busy = { L: -99, R: -99 }; chunk = { type: where === "road" ? "grass" : "lawn", left: BEHIND + 1 }; // the first road is right ahead
-      signAt = where === "road" ? 4 : null; leapT = coinT = creep = world.creep = 0; tripT = TRIP; gap = world.gap = NO_TEACHER; world.mode = "run"; world.village = 1; speed = 0;
-      if (where === "campus") { chunk.left -= 5; fill(-5); world.openGate(); }
+      place = where; dist = target = from = 0; stops = []; roads = lanes && lanes.slice(); nextRow = -BEHIND; busy = Array(8).fill(-99); chunk = { type: where === "road" ? "grass" : "lawn", left: BEHIND + 1 }; // the first road is right ahead
+      signAt = where === "road" ? (roads ? roads[0] : 1) + 1 : null; leapT = coinT = creep = world.creep = 0; tripT = STUMBLE; world.patience = Infinity; gap = world.gap = NO_TEACHER; world.mode = "run"; world.village = 1; speed = 0;
+      if (where === "campus") { chunk.left -= 5; fill(-5); world.openGate(lanes); }
       fill();
     },
     /** The road is finished: the gate comes into view and everything after it is campus. The runner runs through it to the first kerb there. */
-    openGate() {
-      fill(Math.max(busy.L, busy.R)); // finish any house that is half way through
-      addRow(gate(), nextRow); place = "campus"; chunk = { type: "lawn", left: 4 }; busy = { L: nextRow, R: nextRow };
+    openGate(lanes) {
+      fill(Math.max(...busy)); // finish any house that is half way through
+      addRow(gate(), nextRow); place = "campus"; chunk = { type: "lawn", left: 4 }; busy.fill(nextRow); roads = lanes.slice();
       target = nextRow + 3;
     },
     get running() { return dist < target; },
-    get tripping() { return tripT < TRIP; },
+    get tripping() { return tripT < STUMBLE; },
+    /** Is the runner in a lane, or on its way into one? */
+    get onRoad() { return isRoad(target); },
     /** Never stop (behind the menu). */
     jog() { target = Infinity; },
-    /** A right answer: a big spinning leap, on to the next kerb. */
-    leap() { leapT = LEAP; coinT = .7; target = kerbs.find((n) => n > target); fill(target + AHEAD); },
-    /** A wrong answer: one step out, a car rushes past, and back on the kerb with a bump. */
-    trip() {
-      tripT = 0;
-      const t = rows.get(dist + 1).traffic, coming = Math.min(...t.list.map((v) => -along(t, v)).filter((k) => k > 0));
-      // The nearest car speeds up. If it is too near to be seen coming, the one behind it; one from far away is fast from the start.
-      const k = coming < 1.7 ? coming + CARS : coming;
-      t.rush = { from: t.off, k, curve: k > 5 ? 1 : k > 2.5 ? 3 : 5 };
-    },
+    /** A right answer: on to the next stop. Off the road it is a big spinning leap. After the last road, just clear of it. */
+    leap() { target = stops.find((n) => n > target) ?? target + 4; coinT = .7; if (!isRoad(target)) leapT = LEAP; fill(target + AHEAD); },
     update,
     resize(w, h) {
       W = w; H = h;
-      const vh = VIEW_WIDTH * h / w;
-      camera.left = -VIEW_WIDTH / 2; camera.right = VIEW_WIDTH / 2; camera.top = vh / 2; camera.bottom = -vh / 2; camera.updateProjectionMatrix();
-      texel = VIEW_WIDTH / PIXELS_WIDE;
-      renderer.setSize(PIXELS_WIDE, Math.round(PIXELS_WIDE * h / w), false);
+      // Rows that fit across: 8.6 on an upright phone; on wider screens as many as keep 14 up the screen (11 if it is very low).
+      const vw = Math.min(34, Math.max(8.6, (h < 500 ? 11 : 14) * w / h)), vh = vw * h / w;
+      camera.left = -vw / 2; camera.right = vw / 2; camera.top = vh / 2; camera.bottom = -vh / 2; camera.updateProjectionMatrix();
+      sun.shadow.camera.right = Math.max(13, vw / 2 + 5); sun.shadow.camera.left = -sun.shadow.camera.right; sun.shadow.camera.updateProjectionMatrix();
+      renderer.setSize(Math.round(vw / PIXEL), Math.round(vh / PIXEL), false);
     },
     /** Where the runner is on the screen, in CSS pixels. */
     runnerAt() { const v = runner.position.clone().setY(1).project(camera); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; },
@@ -265,17 +301,21 @@ export function createWorld(canvas) {
   };
 
   /* ---- rows */
+  const isRoad = (n) => !!rows.get(n)?.traffic;
   function addRow(landmark, n) {
     const type = landmark && landmark.isGroup ? (place === "road" ? "grass" : "lawn") : chunk.type;
     const group = new THREE.Group(), odd = Math.abs(n) % 2;
     group.position.z = -n;
     group.add(mesh(ground(type, odd, type === "road" && chunk.left === 1)));
     const row = { group, traffic: null };
-    if (type === "road" && !rows.get(n - 1)?.traffic) kerbs.push(n - 1);
+    if (type === "road") { if (!isRoad(n - 1)) stops.push(n - 1); stops.push(n); }
     if (landmark) group.add(landmark);
     else if (type === "road") {
-      const dir = Math.random() < .5 ? 1 : -1, kinds = place === "road" ? MODELS.vehicles : MODELS.vehicles.slice(0, 3);
-      row.traffic = { dir, off: between(0, CARS), speed: CAR_SPEED * between(.8, 1.3), rush: null, list: [-3, -2, -1, 0, 1, 2].map((i) => { const v = mesh(pick(kinds), 0, -.08, 0); v.rotation.y = dir > 0 ? 0 : Math.PI; v.userData.i = i; group.add(v); return v; }) };
+      const dir = Math.random() < .5 ? 1 : -1, lane = pick(TRAFFIC[place]);
+      row.traffic = { dir, off: between(0, CARS), speed: lane.speed * between(.85, 1.15), list: [-3, -2, -1, 0, 1, 2].map((i) => {
+        const v = mesh(pick(lane.kinds), 0, -.08, 0); v.rotation.y = dir > 0 ? 0 : Math.PI; v.geometry.computeBoundingBox();
+        v.userData = { at: i * CARS + between(-1, 1), half: v.geometry.boundingBox.max.x }; group.add(v); return v;
+      }) };
     } else (place === "road" ? roadRow : campusRow)(group, n, type);
     scene.add(group); rows.set(n, row); nextRow = n + 1;
   }
@@ -285,33 +325,34 @@ export function createWorld(canvas) {
       if (--chunk.left <= 0) chunk = nextChunk(chunk.type);
     }
     for (const [n, r] of rows) if (n < dist - BEHIND) { scene.remove(r.group); rows.delete(n); }
-    kerbs = kerbs.filter((n) => n >= dist);
+    stops = stops.filter((n) => n > dist - BEHIND); // a hit sends the runner back over a few
   }
   function nextChunk(last) {
-    if (place === "campus") return last === "road" ? { type: "lawn", left: 5 } : { type: "road", left: 1 }; // long enough for the teacher to wait on the lawn
-    if (last !== "road") return { type: "road", left: 1 + Math.floor(Math.random() * 2) };
+    if (last !== "road" && (!roads || roads.length)) return { type: "road", left: roads ? roads.shift() : 1 };
+    if (place === "campus") return { type: "lawn", left: 5 }; // long enough for the teacher to wait on
     return { type: Math.random() < world.village ? "grass" : pick(["field", "field", "grass"]), left: 4 };
   }
-  /** Put something `size` rows deep on each side, if that side is free and it fits before the next road. */
+  /** Put things `size` rows deep on both sides, where it is free and they fit before the next road; again and again further out, for wide screens. */
   function side(group, n, make) {
-    for (const s of ["L", "R"]) {
-      if (n <= busy[s]) continue;
-      const it = make(s === "L" ? -1 : 1); if (!it) continue;
+    for (let i = 0; i < busy.length; i++) {
+      if (n <= busy[i]) continue;
+      const it = make(); if (!it) continue;
       const [geometry, x, size, spin] = it;
       if (size > chunk.left) continue;
-      const m = mesh(geometry, x * (s === "L" ? -1 : 1), 0, -(size - 1) / 2);
+      const m = mesh(geometry, (x + (i >> 1) * 4.6) * (i % 2 ? 1 : -1), 0, -(size - 1) / 2);
       if (spin) m.rotation.y = spin;
-      group.add(m); busy[s] = n + size - 1;
+      group.add(m); busy[i] = n + size - 1;
     }
   }
+  // Tall things keep away from the row a road follows, so they never hide what is coming.
   function roadRow(group, n, type) {
-    if (n === signAt) { group.add(villageSign()); busy.L = busy.R = n; } // over the path
+    if (n === signAt) { group.add(villageSign()); busy[0] = busy[1] = n; } // over the path
     const r = Math.random;
     if (type === "field") return side(group, n, () => [chunk.crop ||= pick([MODELS.mustard, MODELS.wheat]), 3.4, 1]);
     side(group, n, () => {
-      if (r() < .45 * world.village && chunk.left >= 3) return [pick(MODELS.houses), 3.3, 3];
+      if (r() < .6 * world.village && chunk.left >= 4) return [pick(MODELS.houses), 3.3, 3];
       const k = r();
-      if (k < .4) return [pick(MODELS.trees), between(1.9, 4), 1];
+      if (k < .4) return chunk.left > 2 && [pick(MODELS.trees), between(1.9, 4), 1];
       if (k < .5) return [MODELS.cow, between(2.1, 3.4), 1, r() < .5 ? .5 : Math.PI - .4];
       if (k < .58) return [MODELS.hay, between(2.1, 3.6), 1];
       if (k < .63) return [MODELS.pump, 1.9, 1];
@@ -321,8 +362,8 @@ export function createWorld(canvas) {
   function campusRow(group, n) {
     side(group, n, () => {
       const k = Math.random();
-      if (k < .4 && chunk.left >= 3) return [pick(MODELS.buildings), 3.7, 3];
-      if (k < .55) return [pick(MODELS.trees), between(2, 3.6), 1];
+      if (k < .5 && chunk.left >= 5) return [pick(MODELS.buildings), 3.7, 3];
+      if (k < .55) return chunk.left > 2 && [pick(MODELS.trees), between(2, 3.6), 1];
       if (k < .68) return [MODELS.hedge, 2.3, 1];
       if (k < .78) return [MODELS.lamp, 1.5, 1];
       if (k < .86) return [MODELS.bench, 2, 1];
@@ -333,8 +374,8 @@ export function createWorld(canvas) {
 
   /* ---- traffic */
   /** How far a car is past the path, in the direction it drives (minus: still coming). */
-  const along = (t, v) => { const all = CARS * t.list.length; return (((t.off + v.userData.i * CARS + all / 2) % all) + all) % all - all / 2; };
-  /** Cars slow down or hurry a little so that nobody crossing is ever touched. */
+  const along = (t, v) => { const all = CARS * t.list.length; return (((t.off + v.userData.at + all / 2) % all) + all) % all - all / 2; };
+  /** Cars slow down or hurry a little so that they never touch the teacher, or the runner behind the menu. */
   function giveWay(n, t, at, dt) {
     const away = n - at;
     if (away < -.75 || n > target + 1) return;
@@ -344,16 +385,25 @@ export function createWorld(canvas) {
     if (Math.abs(near) < CLEAR) t.off += ((near < 0 ? -CLEAR : CLEAR) - near) * Math.min(1, dt / Math.max(eta, dt));
   }
   function drive(n, t, dt) {
-    if (t.rush) {
-      const s = Math.min(1, tripT / CAR_AT);
-      t.off = t.rush.from + t.rush.k * s ** t.rush.curve;
-      if (s === 1) t.rush = null;
-    } else {
-      t.off += t.speed * dt;
-      if (target > dist || Math.abs(n - dist) < .75) giveWay(n, t, dist, dt);
-      if (teacher.visible) giveWay(n, t, dist - gap, dt);
+    let v = t.speed * world.traffic;
+    if (n === from && dist < n + .6) { // the runner stands here: the next car takes its time, and arrives when patience runs out
+      const free = Math.min(...t.list.map((c) => -along(t, c) - c.userData.half - TOUCH).filter((k) => k > 0));
+      v = Math.min(v, free / Math.max(world.patience, .001));
     }
-    for (const v of t.list) v.position.x = t.dir * along(t, v);
+    t.off += v * dt;
+    if (target === Infinity) giveWay(n, t, dist, dt);
+    if (teacher.visible && n !== from && n !== target) giveWay(n, t, dist - gap, dt);
+    for (const c of t.list) c.position.x = t.dir * along(t, c);
+  }
+  /** Has something in the runner's lane touched it? Then it stumbles back to the kerb. */
+  function collide() {
+    const n = Math.round(dist), t = rows.get(n)?.traffic;
+    if (!t || target === Infinity || !t.list.some((c) => Math.abs(along(t, c)) < c.userData.half + TOUCH)) return;
+    let kerb = n; while (isRoad(kerb)) kerb--;
+    const back = target - kerb;
+    thrown = dist - kerb; dist = target = from = kerb; tripT = leapT = coinT = 0;
+    creep += thrown; gap = Math.max(GAP_MIN, gap - thrown); // the view and the teacher stay where they are, then ease back
+    world.onHit?.(back);
   }
 
   /* ---- every frame */
@@ -361,7 +411,7 @@ export function createWorld(canvas) {
     time += dt;
     const cheer = world.mode === "cheer" && dist >= target, ease = (k) => Math.min(1, dt * k);
     if (leapT > 0) leapT = Math.max(0, leapT - dt);
-    tripT = Math.min(TRIP, tripT + dt);
+    tripT = Math.min(STUMBLE, tripT + dt);
     if (coinT > 0) coinT = Math.max(0, coinT - dt);
     speed = dist < target ? speed + (Math.min(world.speed, 2 + (target - dist) * 9) - speed) * ease(16) : 0; // quick off the kerb, soft landing
     const was = dist - gap;
@@ -369,27 +419,29 @@ export function createWorld(canvas) {
     gap += (world.gap - gap) * ease(world.gap < gap ? 2.2 : 3);
     teacherSteps += Math.max(Math.abs(dist - gap - was) * .8, dt * 1.5); // she tiptoes while the child thinks
 
-    // the runner hops one row at a time; a right answer starts with a big spinning leap
+    if (dist === target) from = dist;
+    for (const [n, r] of rows) if (r.traffic) drive(n, r.traffic, dt);
+    collide();
+
+    // the runner hops one row at a time; getting off a road is a big spinning leap
     const leap = leapT > 0 ? 1 - leapT / LEAP : 0, hop = Math.abs(Math.sin(dist * Math.PI)) * .28;
-    // a wrong one: step out, jump back from the car, sit down with a bump, get up
-    const trip = tripT < TRIP, out = keys(tripT, [[0, 0], [.17, .1], [.25, .7], [.28, .7], [.37, 0], [.55, -.45], [.85, -.45], [1.1, 0]]);
-    const tilt = keys(tripT, [[0, 0], [.22, -.2], [.3, .1], [.55, 1.15], [.85, 1.15], [1.1, 0]]);
+    // hit: fly back to the kerb, sit down with a bump, get up
+    const trip = tripT < STUMBLE, out = keys(tripT, [[0, thrown], [.4, -.35], [.85, -.35], [1.1, 0]]);
+    const tilt = keys(tripT, [[0, 0], [.4, 1.15], [.85, 1.15], [1.1, 0]]);
     turn += ((cheer ? Math.PI : 0) - turn) * ease(8);
-    runner.position.set(0, cheer ? Math.abs(Math.sin(time * 7)) * .35 : leap ? Math.sin(leap * Math.PI) * 1.5 : trip ? keys(tripT, [[.28, 0], [.42, .5], [.55, 0]]) : hop, -dist - (trip ? out : 0));
+    runner.position.set(0, cheer ? Math.abs(Math.sin(time * 7)) * .35 : leap ? Math.sin(leap * Math.PI) * 1.5 : trip ? keys(tripT, [[0, 0], [.2, .9], [.4, 0]]) : hop, -dist - (trip ? out : 0));
     runner.scale.y = dist < target || trip ? 1 : 1 + Math.sin(time * 7) * .035; // ready to go
     runner.rotation.set(trip ? tilt : 0, turn + leap * Math.PI * 2, 0);
-    pose(runner, cheer || (trip && tripT > .25 && tripT < .9) ? "cheer" : "run", cheer ? time * 3 : trip ? time * 6 * (tripT > .25) + out : dist);
+    pose(runner, cheer || (trip && tripT < .9) ? "cheer" : "run", cheer ? time * 3 : trip ? time * 6 : dist);
     coin.visible = coinT > 0; coin.position.set(0, 2 + (1 - coinT / .7) * 1.6, -dist); coin.rotation.y = time * 12;
 
     teacher.visible = gap < NO_TEACHER - .5;
     teacher.position.set(cheer ? 1.05 : 0, Math.abs(Math.sin(cheer ? time * 6 : teacherSteps * Math.PI)) * .22, -dist + gap);
     teacher.rotation.y = turn; pose(teacher, cheer ? "cheer" : "run", cheer ? time * 3 : teacherSteps);
 
-    for (const [n, r] of rows) if (r.traffic) drive(n, r.traffic, dt);
-
     creep += (world.creep - creep) * ease(5);
     // Camera: follow the runner in whole pixels, so still things do not shimmer.
-    const p = new THREE.Vector3(0, 0, -dist - creep), snap = (v) => Math.round(v / texel) * texel, a = snap(p.dot(right)), b = snap(p.dot(up));
+    const p = new THREE.Vector3(0, 0, -dist - creep), snap = (v) => Math.round(v / PIXEL) * PIXEL, a = snap(p.dot(right)), b = snap(p.dot(up));
     camera.position.copy(right).multiplyScalar(a).addScaledVector(up, b).addScaledVector(back, p.dot(back));
     sun.position.set(-6, 14, p.z + 5); sun.target.position.set(0, 0, p.z - 2);
     renderer.render(scene, camera);

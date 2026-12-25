@@ -26,6 +26,13 @@ function ask(s, verdict, rng) {
 
 const GOAL = E.RULES.GOAL;
 
+/** Get hit until every life is gone. */
+function lose(s) {
+  let res;
+  for (let i = 0; i < E.RULES.LIVES; i++) res = E.applyHit(s, 1);
+  assert.deepEqual(types(res), ["hit", "repeatStage"]);
+}
+
 test("GOAL right answers finish Difficulty 1 (the road) and move to Difficulty 2 (Ashoka)", () => {
   const s = E.createState();
   const rng = seeded(1);
@@ -36,50 +43,51 @@ test("GOAL right answers finish Difficulty 1 (the road) and move to Difficulty 2
   assert.equal(s.status, "playing");
 });
 
-test("a wrong answer is one step back (never below 0) and empties the streak", () => {
+test("a wrong answer costs no step and no life, only the streak", () => {
   const s = E.createState();
   const rng = seeded(2);
-  ask(s, "incorrect", rng);
-  assert.equal(s.steps, 0);
   for (let i = 0; i < 4; i++) ask(s, "correct", rng);
   assert.equal(s.streak, 4);
-  const { res } = ask(s, "incorrect", rng);
-  assert.deepEqual(types(res), ["incorrect"]);
+  for (let i = 0; i < 20; i++) assert.deepEqual(types(ask(s, "incorrect", rng).res), ["incorrect"]);
+  assert.equal(s.steps, 4);
+  assert.equal(s.streak, 0);
+  assert.equal(s.lives, E.RULES.LIVES);
+});
+
+test("being hit costs a life and the steps back to the kerb (never below 0)", () => {
+  const s = E.createState();
+  const rng = seeded(3);
+  for (let i = 0; i < 5; i++) ask(s, "correct", rng);
+  E.nextQuestion(s, rng);
+  assert.deepEqual(E.applyHit(s, 2).events, [{ type: "hit", lives: 2 }]);
   assert.equal(s.steps, 3);
   assert.equal(s.streak, 0);
-  assert.equal(s.wrongInARow, 1);
+  assert.equal(s.current, null);
+  E.applyHit(s, 9);
+  assert.equal(s.steps, 0);
 });
 
-test("tapping at random gets nowhere: it almost never finishes the road", () => {
-  const rng = seeded(3);
-  let finished = 0;
-  for (let run = 0; run < 100; run++) {
-    const s = E.createState();
-    for (let i = 0; i < 100 && s.diffIndex === 0; i++) ask(s, rng() < 1 / 3 ? "correct" : "incorrect", rng);
-    if (s.diffIndex > 0) finished++;
+test("the last life: back to the start of the level with all lives again, on the road and in Ashoka", () => {
+  for (const difficulty of [1, 2]) {
+    const s = E.createState({ level: 3, difficulty });
+    lose(s);
+    assert.equal(E.currentLevel(s).id, 3);
+    assert.equal(E.currentDifficulty(s).id, 1);
+    assert.equal(s.lives, E.RULES.LIVES);
+    assert.equal(s.status, "playing");
   }
-  assert.ok(finished < 10, finished + " of 100 random runs finished");
 });
 
-test("only the chase stage has a teacher: on the road, wrong answers never send the child back", () => {
-  for (const l of E.LEVELS) assert.deepEqual(l.difficulties.map((d) => !!d.chase), [false, true]);
-  const s = E.createState();
-  const rng = seeded(4);
-  for (let i = 0; i < 20; i++) assert.deepEqual(types(ask(s, "incorrect", rng).res), ["incorrect"]);
-});
-
-test("no lives: any number of mistakes never repeats the stage unless 3 come in a row", () => {
-  const s = E.createState({ level: 1, difficulty: 2 });
-  const rng = seeded(5);
-  for (let i = 0; i < 30; i++) {
-    for (const v of ["incorrect", "incorrect", "correct"]) {
-      const { res } = ask(s, v, rng);
-      assert.ok(!types(res).includes("repeatStage"), "round " + i);
-      s.steps = 0; // keep the stage going
+test("every stage: its roads take exactly GOAL steps to cross, and roads only get wider", () => {
+  let widest = 1;
+  for (const l of E.LEVELS) {
+    assert.deepEqual(l.difficulties.map((d) => !!d.chase), [false, true]);
+    for (const d of l.difficulties) {
+      assert.equal(d.roads.reduce((sum, lanes) => sum + lanes + 1, 0), GOAL, l.name + " " + d.name);
+      assert.ok(Math.max(...d.roads) >= widest); widest = Math.max(...d.roads);
     }
-    assert.equal(s.wrongInARow, 0, "a correct answer lets the child get away");
   }
-  assert.equal(E.currentDifficulty(s).id, 2);
+  assert.equal(widest, 3);
 });
 
 test("counters reset when moving on to Difficulty 2", () => {
@@ -90,16 +98,17 @@ test("counters reset when moving on to Difficulty 2", () => {
   assert.equal(E.currentDifficulty(s).id, 2);
   assert.equal(s.steps, 0);
   assert.equal(s.streak, 0);
-  assert.equal(s.wrongInARow, 0);
+  assert.equal(s.lives, E.RULES.LIVES);
   assert.deepEqual(s.missed, []);
 });
 
-test("counters reset when caught", () => {
+test("counters reset when the last life is lost", () => {
   const s = E.createState({ level: 1, difficulty: 2 });
   const rng = seeded(7);
-  for (let i = 0; i < 3; i++) ask(s, "incorrect", rng);
+  ask(s, "correct", rng); ask(s, "incorrect", rng);
+  lose(s);
+  assert.equal(s.steps, 0);
   assert.equal(s.streak, 0);
-  assert.equal(s.wrongInARow, 0);
   assert.deepEqual(s.missed, []);
 });
 
@@ -107,7 +116,7 @@ test("failing Difficulty 2 goes back to the start of Difficulty 1", () => {
   const s = E.createState({ level: 1, difficulty: 2 });
   assert.equal(E.currentDifficulty(s).id, 2);
   const rng = seeded(8);
-  for (let i = 0; i < 3; i++) ask(s, "incorrect", rng);
+  lose(s);
   assert.equal(E.currentDifficulty(s).id, 1);
   assert.equal(s.status, "playing");
   // and to finish the level they must complete D1 and then D2 again
@@ -189,14 +198,6 @@ test("CVC words: three letters, consonant-vowel-consonant, each short vowel used
   }
   for (const v of "aeiou") assert.ok(w.filter((x) => x[1] === v).length >= 6, "enough words with " + v);
   assert.ok(E.poolOf(E.createState({ level: 4, difficulty: 2 })).every((i) => i.heard === i.display), "a word is spoken as itself");
-});
-
-test("failing Difficulty 2 of a later level goes back to Difficulty 1 of that same level", () => {
-  const s = E.createState({ level: 3, difficulty: 2 });
-  const rng = seeded(19);
-  for (let i = 0; i < 3; i++) ask(s, "incorrect", rng);
-  assert.equal(E.currentLevel(s).id, 3);
-  assert.equal(E.currentDifficulty(s).id, 1);
 });
 
 test("covered letters are tracked per level and difficulty", () => {
@@ -312,7 +313,8 @@ test("the same item is not asked straight after a 'Let's try again'", () => {
   const rng = seeded(14);
   const s = E.createState({ level: 1, difficulty: 2 });
   let lastKey;
-  for (let i = 0; i < 3; i++) lastKey = ask(s, "incorrect", rng).item.key;
+  lastKey = ask(s, "incorrect", rng).item.key;
+  lose(s);
   const next = E.nextQuestion(s, rng);
   assert.notEqual(next.key, lastKey);
 });
@@ -344,7 +346,7 @@ test("progress round-trips through toProgress and createState", () => {
   assert.equal(E.currentDifficulty(back).id, 2);
   assert.equal(back.covered["1:1"].length, GOAL);
   assert.equal(back.covered["1:2"].length, 1);
-  assert.equal(back.wrongInARow, 0);
+  assert.equal(back.lives, E.RULES.LIVES);
   assert.equal(back.streak, 0);
 });
 

@@ -14,6 +14,7 @@
  *   ...the child taps a choice...
  *   res   = applyVerdict(state, "correct" | "incorrect")
  *   for (ev of res.events) animate(ev)        // see the event list on applyVerdict
+ *   ...a vehicle hits the runner: applyHit(state, rowsBack)
  *   save  = toProgress(state)                 // POST /api/progress
  */
 (function (root, factory) {
@@ -26,8 +27,8 @@
 
   /** The numbers from the spec, in one place so they are easy to tune. */
   const RULES = {
-    GOAL: 10, // steps that complete a stage. A right answer is one step forward, a wrong one is one step back (so random tapping gets nowhere)
-    MAX_WRONG_IN_A_ROW: 3, // in a chase stage, this many misses in a row and the teacher catches the child
+    GOAL: 10, // steps that complete a stage. A right answer is one step forward; a wrong one stays put
+    LIVES: 3, // per stage. Only being hit by traffic costs one
     MISS_GAP_MIN: 3, // a missed item returns after this many other items...
     MISS_GAP_MAX: 5, // ...up to this many
   };
@@ -126,7 +127,9 @@
    * Level config. Items may be plain strings (a letter) or objects (see soundItem).
    * `kid` is the short friendly label the game shows to children.
    * The first difficulty of a level is the road from Asawarpur to Ashoka; `chase: true` marks the
-   * campus, where the teacher runs after the child and can catch them.
+   * campus, where the teacher runs after the child.
+   * `roads` lists the roads of a stage by their number of lanes. Crossing one takes a step onto each lane
+   * and one off it, so lanes + 1 of every road must add up to RULES.GOAL.
    * To add a level, add an entry here: the engine and the screens need no other change.
    */
   // What each stage's question says on screen, and which choices sound alike.
@@ -140,32 +143,32 @@
       id: 1,
       name: "Level 1",
       difficulties: [
-        { id: 1, name: "Letter names: upper case", kid: "Big letters", listen: LISTEN_NAME, items: UPPER },
-        { id: 2, chase: true, name: "Letter names: lower case", kid: "Small letters", listen: LISTEN_NAME, items: LOWER },
+        { id: 1, name: "Letter names: upper case", kid: "Big letters", roads: [1, 1, 1, 1, 1], listen: LISTEN_NAME, items: UPPER },
+        { id: 2, chase: true, name: "Letter names: lower case", kid: "Small letters", roads: [1, 1, 1, 1, 1], listen: LISTEN_NAME, items: LOWER },
       ],
     },
     {
       id: 2,
       name: "Level 2",
       difficulties: [
-        { id: 1, name: "Letter names: lower case", kid: "Small letters", listen: LISTEN_NAME, items: LOWER },
-        { id: 2, chase: true, name: "Consonant sounds", kid: "Letter sounds", listen: LISTEN_SOUND, items: CONSONANTS.map(soundItem) },
+        { id: 1, name: "Letter names: lower case", kid: "Small letters", roads: [1, 1, 2, 2], listen: LISTEN_NAME, items: LOWER },
+        { id: 2, chase: true, name: "Consonant sounds", kid: "Letter sounds", roads: [1, 1, 2, 2], listen: LISTEN_SOUND, items: CONSONANTS.map(soundItem) },
       ],
     },
     {
       id: 3,
       name: "Level 3",
       difficulties: [
-        { id: 1, name: "Consonant sounds", kid: "Letter sounds", listen: LISTEN_SOUND, items: CONSONANTS.map(soundItem) },
-        { id: 2, chase: true, name: "Vowel sounds (long and short)", kid: "Vowel sounds", listen: LISTEN_VOWEL, items: VOWELS.map(soundItem) },
+        { id: 1, name: "Consonant sounds", kid: "Letter sounds", roads: [2, 2, 3], listen: LISTEN_SOUND, items: CONSONANTS.map(soundItem) },
+        { id: 2, chase: true, name: "Vowel sounds (long and short)", kid: "Vowel sounds", roads: [2, 2, 3], listen: LISTEN_VOWEL, items: VOWELS.map(soundItem) },
       ],
     },
     {
       id: 4,
       name: "Level 4",
       difficulties: [
-        { id: 1, name: "Vowel sounds (long and short)", kid: "Vowel sounds", listen: LISTEN_VOWEL, items: VOWELS.map(soundItem) },
-        { id: 2, chase: true, name: "Short vowels in CVC words", kid: "Read the word", listen: LISTEN_WORD, items: CVC_WORDS },
+        { id: 1, name: "Vowel sounds (long and short)", kid: "Vowel sounds", roads: [1, 3, 3], listen: LISTEN_VOWEL, items: VOWELS.map(soundItem) },
+        { id: 2, chase: true, name: "Short vowels in CVC words", kid: "Read the word", roads: [1, 3, 3], listen: LISTEN_WORD, items: CVC_WORDS },
       ],
     },
   ];
@@ -198,7 +201,7 @@
   /**
    * Build a fresh game state from saved progress (or nothing, for a new child).
    * progress = { level, difficulty, covered: { "1:1": ["A", ...] }, completedLevels: [1] }
-   * Streak and wrong-in-a-row always start fresh on a new session.
+   * Streak and lives always start fresh on a new session.
    */
   function createState(progress, levels) {
     levels = levels || LEVELS;
@@ -215,7 +218,7 @@
       diffIndex,
       steps: 0, // how far along this stage: GOAL finishes it
       streak: 0, // right answers in a row (the runner speeds up)
-      wrongInARow: 0, // in a chase, also how close the teacher is: 3 = caught
+      lives: RULES.LIVES, // in a chase, also how close the teacher is
       covered, // { "levelId:diffId": [item keys answered correctly at least once] }
       completedLevels: Array.from(progress.completedLevels || []),
       missed: [], // [{ key, wait }]: missed items waiting to come back
@@ -251,7 +254,7 @@
   function resetAttempt(s) {
     s.steps = 0;
     s.streak = 0;
-    s.wrongInARow = 0;
+    s.lives = RULES.LIVES;
     s.missed = [];
     s.current = null;
   }
@@ -346,12 +349,11 @@
    * { events } for the renderer, in the order they should be played:
    *
    *   { type: "correct",   item, streak }
-   *   { type: "incorrect", item, wrongInARow }              // in a chase the teacher gets closer
+   *   { type: "incorrect", item }                           // no step, no life lost
    *   { type: "difficultyComplete", fromDifficulty, toDifficulty }
    *   { type: "levelComplete", level, nextLevel }           // nextLevel is null after the last level
-   *   { type: "repeatStage", reason: "caught", fromDifficulty, toDifficulty }  // 3 wrong in a row in a chase stage
    *
-   * After "difficultyComplete" and "repeatStage" the counters are already reset
+   * After "difficultyComplete" the counters are already reset
    * and the next call to nextQuestion() belongs to the new stage.
    */
   function applyVerdict(s, verdict, rng) {
@@ -368,7 +370,6 @@
     if (verdict === "correct") {
       s.streak += 1;
       s.steps += 1;
-      s.wrongInARow = 0;
       markCovered(s, item.key);
       events.push({ type: "correct", item, streak: s.streak });
 
@@ -395,29 +396,35 @@
       }
     } else {
       s.streak = 0;
-      s.steps = Math.max(0, s.steps - 1);
-      s.wrongInARow += 1;
       // The missed item returns after 3 to 5 other items.
       const gap =
         RULES.MISS_GAP_MIN + Math.floor(rng() * (RULES.MISS_GAP_MAX - RULES.MISS_GAP_MIN + 1));
       s.missed = s.missed.filter((m) => m.key !== item.key);
       s.missed.push({ key: item.key, wait: gap });
-      events.push({ type: "incorrect", item, wrongInARow: s.wrongInARow });
-
-      if (currentDifficulty(s).chase && s.wrongInARow >= RULES.MAX_WRONG_IN_A_ROW) {
-        // Caught: back to the start of the road.
-        s.diffIndex = 0;
-        resetAttempt(s);
-        events.push({
-          type: "repeatStage",
-          reason: "caught",
-          fromDifficulty,
-          toDifficulty: currentDifficulty(s).id,
-        });
-      }
+      events.push({ type: "incorrect", item });
     }
 
     s.current = null;
+    return { events };
+  }
+
+  /**
+   * A vehicle hit the runner, who stumbles `rowsBack` steps back to the kerb. Returns { events }:
+   *   { type: "hit", lives }
+   *   { type: "repeatStage", fromDifficulty, toDifficulty }  // that was the last life: back to the start of the level
+   */
+  function applyHit(s, rowsBack) {
+    s.lives -= 1;
+    s.streak = 0;
+    s.steps = Math.max(0, s.steps - rowsBack);
+    s.current = null;
+    const events = [{ type: "hit", lives: s.lives }];
+    if (s.lives <= 0) {
+      const fromDifficulty = currentDifficulty(s).id;
+      s.diffIndex = 0;
+      resetAttempt(s);
+      events.push({ type: "repeatStage", fromDifficulty, toDifficulty: currentDifficulty(s).id });
+    }
     return { events };
   }
 
@@ -440,6 +447,7 @@
     createState,
     nextQuestion,
     applyVerdict,
+    applyHit,
     listenChoices,
     toProgress,
     normalizeItem,
